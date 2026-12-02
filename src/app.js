@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202n';
-import { attachSuggest } from './suggest.js?v=20261202n';
-import { creerCarte } from './carte.js?v=20261202n';
-import { initAccessibilite } from './accessibilite.js?v=20261202n';
-import { activerCalendriers } from './calendrier.js?v=20261202n';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202o';
+import { attachSuggest } from './suggest.js?v=20261202o';
+import { creerCarte } from './carte.js?v=20261202o';
+import { initAccessibilite } from './accessibilite.js?v=20261202o';
+import { activerCalendriers } from './calendrier.js?v=20261202o';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -1064,7 +1064,7 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
         carte.afficherViseur(true);
       },
     });
-    const btnCentre = h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-search-line fr-btn--icon-left', hidden: true, title: 'Chercher les établissements autour du centre de la carte (repère vert)', onclick: () => chercherIci() }, 'Rechercher autour du centre de la carte');
+    const btnCentre = h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-search-line fr-btn--icon-left', hidden: true, title: 'Chercher les établissements autour du centre de la carte (viseur violet)', onclick: () => chercherIci() }, 'Rechercher autour du centre de la carte');
     const btnDomicile = h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-arrow-go-back-line fr-btn--icon-left', hidden: true, title: "Revenir à l'adresse du responsable", onclick: () => revenirDomicile() }, 'Revenir au domicile');
     const nouveauDepart = (point, libre) => {
       depart = point;
@@ -4620,7 +4620,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202n';
+const VERSION_APP = '20261202o';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
