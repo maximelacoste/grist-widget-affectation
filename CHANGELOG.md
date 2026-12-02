@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Page d'un dispositif : dans la liste des élèves, l'interrupteur « Liste d'attente » devient une simple case à cocher (le titre de la colonne suffit ; le libellé complet reste lu par les lecteurs d'écran). Même confirmation avant écriture.
 - « Tous les dispositifs », « Carte des dispositifs » et « Vœux ULIS n+1 » : le menu « Commune » est retiré (la recherche libre « Rechercher un dispositif » trouve toujours par commune). Sur la carte, la commune se cherche avec le champ d'adresse.
 - Carte des dispositifs : champ « Adresse ou commune » (suggestions de la Base Adresse Nationale via la Géoplateforme). La carte se centre sur le lieu choisi, repéré par ◎ (violet) ; le texte tapé est envoyé à ce service public, sans autre donnée.
 - Accueil : bouton « Carte des dispositifs » à côté de « Tous les dispositifs ». Mêmes sélecteurs (recherche, secteur CDOEA, commune, type, ERS, occupation) que cette page, mais uniquement la carte, en grand (pas de tableau : la liste est dans « Tous les dispositifs »). Un repère par établissement, coloré comme les pastilles d'occupation (vert places libres, jaune presque plein, orange plein, rouge dépassement, bleu capacité inconnue) ; un clic sur un repère affiche une fiche (type, commune, effectif et pastille, ERS) avec le bouton « Ouvrir le dispositif ». Positions lues dans `Annuaire_EN`. `CARTE_ADRESSE = false` retire aussi ce bouton.
