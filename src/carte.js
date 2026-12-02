@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202e';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202f';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -19,18 +19,19 @@ function el(tag, props = {}, ...kids) {
 
 /**
  * Carte vide ; `definirPoints(domicile, etabs, options)` la remplit. `domicile` : { lat, lon } ; `etabs` : [{ id, label, lat, lon, km }]
- * dans l'ordre voulu (le repère porte le rang dans cette liste). `onChoix(id)` est appelé au clic sur un repère,
+ * dans l'ordre voulu (le repère porte le rang dans cette liste, ou `rang` s'il est donné ; `classe` : classe CSS en plus, `titre` : infobulle).
+ * `domicile` peut être null (carte sans adresse). `onChoix(id)` est appelé au clic sur un repère,
  * `onDeplace()` quand l'utilisateur a déplacé la carte (souris, doigt ou flèches du clavier).
  * Options de `definirPoints` : `depart` (autre point de départ de la recherche, repéré par ◎) et `garderVue` (ne pas recadrer).
  */
-export function creerCarte({ hauteur = 360, onChoix, onDeplace } = {}) {
+export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' } = {}) {
   const scene = el('div', { class: 'carte-scene' });
   const zoomPlus = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line', title: 'Rapprocher', onclick: () => zoomer(1) }, 'Rapprocher');
   const zoomMoins = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-subtract-line', title: 'Éloigner', onclick: () => zoomer(-1) }, 'Éloigner');
   const viseur = el('div', { class: 'carte-viseur', hidden: true, 'aria-hidden': 'true' });
   const racine = el(
     'div',
-    { class: 'carte', style: `height:${hauteur}px`, role: 'group', 'aria-label': 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' },
+    { class: 'carte', style: `height:${hauteur}px`, role: 'group', 'aria-label': etiquette },
     scene,
     viseur,
     el('div', { class: 'carte-zoom' }, zoomPlus, zoomMoins),
@@ -73,7 +74,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace } = {}) {
       b.style.top = `${Math.round(q.y - oy)}px`;
       return b;
     };
-    etabs.forEach((e, i) => noeuds.push(repere(e, 'carte-repere--etab', String(i + 1), `${i + 1}. ${e.label}`, e.id)));
+    etabs.forEach((e, i) => noeuds.push(repere(e, `carte-repere--etab${e.classe ? ` ${e.classe}` : ''}`, String(e.rang ?? i + 1), e.titre || `${e.rang ?? i + 1}. ${e.label}`, e.id)));
     if (depart) noeuds.push(repere(depart, 'carte-repere--depart', '◎', 'Point de départ de la recherche'));
     if (domicile) noeuds.push(repere(domicile, 'carte-repere--domicile', '⌂', 'Domicile (adresse du responsable)'));
     scene.replaceChildren(...noeuds);

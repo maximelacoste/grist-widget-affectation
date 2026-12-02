@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202e';
-import { attachSuggest } from './suggest.js?v=20261202e';
-import { creerCarte } from './carte.js?v=20261202e';
-import { initAccessibilite } from './accessibilite.js?v=20261202e';
-import { activerCalendriers } from './calendrier.js?v=20261202e';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202f';
+import { attachSuggest } from './suggest.js?v=20261202f';
+import { creerCarte } from './carte.js?v=20261202f';
+import { initAccessibilite } from './accessibilite.js?v=20261202f';
+import { activerCalendriers } from './calendrier.js?v=20261202f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -967,11 +967,11 @@ const cleUai = (v) => String(cellText(v) ?? '').trim().toUpperCase();
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Établissements de `Etablissements_avec_ULIS` avec leur position (lue dans `Annuaire_EN` par l'UAI), leur type, leurs
- * places et leurs élèves présents. Rend { etabs: [{ id, label, lat, lon, type, places, presents }], sansPosition }.
- * L'UAI se lit dans la valeur affichée de la référence `Uai`, ou à défaut dans la colonne `Uai` de la table référencée.
+ * Position (lat, lon) de chaque établissement de `Etablissements_avec_ULIS`, lue dans `Annuaire_EN` par l'UAI :
+ * { parId: Map(id -> { lat, lon }), sansPosition }. L'UAI se lit dans la valeur affichée de la référence `Uai`,
+ * ou à défaut dans la colonne `Uai` de la table référencée.
  */
-async function etablissementsUlisPositionnes() {
+async function positionsEtablissements() {
   let ann;
   try {
     ann = await lireTable(T_ANNUAIRE);
@@ -986,11 +986,9 @@ async function etablissementsUlisPositionnes() {
     const uai = cleUai(ann.identifiant_de_l_etablissement[i]);
     if (uai && lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) parUai.set(uai, { lat, lon });
   });
-  const [t, tScol] = await Promise.all([lireTable(state.etabTable), lireTable(T_SCOLARITE)]);
+  const t = await lireTable(state.etabTable);
   const colUai = state.etabCols.find((c) => c.colId === 'Uai' && t.Uai);
   if (!colUai) throw new Error(`colonne Uai absente de ${state.etabTable}`);
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const effectifs = effectifsParEtab(lignesDe(tScol), todayIso, SITUATION_PAR_DEFAUT);
   let tabRef = null;
   let colRef = null;
   if (colUai.type.startsWith('Ref:')) {
@@ -998,7 +996,7 @@ async function etablissementsUlisPositionnes() {
     tabRef = await lireTable(nom);
     colRef = [...state.colById.values()].find((c) => c.tableId === nom && /^uai$/i.test(c.colId) && tabRef[c.colId])?.colId;
   }
-  const etabs = [];
+  const parId = new Map();
   let sansPosition = 0;
   for (let i = 0; i < t.id.length; i++) {
     const candidats = [];
@@ -1013,7 +1011,20 @@ async function etablissementsUlisPositionnes() {
       sansPosition += 1;
       continue;
     }
-    const id = t.id[i];
+    parId.set(t.id[i], pos);
+  }
+  return { parId, sansPosition };
+}
+
+/** Établissements de `Etablissements_avec_ULIS` avec position, type, places et élèves présents : { etabs: [{ id, label, lat, lon, type, places, presents }], sansPosition }. */
+async function etablissementsUlisPositionnes() {
+  const [{ parId, sansPosition }, t, tScol] = await Promise.all([positionsEtablissements(), lireTable(state.etabTable), lireTable(T_SCOLARITE)]);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const effectifs = effectifsParEtab(lignesDe(tScol), todayIso, SITUATION_PAR_DEFAUT);
+  const etabs = [];
+  t.id.forEach((id, i) => {
+    const pos = parId.get(id);
+    if (!pos) return;
     etabs.push({
       id,
       label: state.etabLabel.get(id) || `#${id}`,
@@ -1022,7 +1033,7 @@ async function etablissementsUlisPositionnes() {
       places: t.Places_max && typeof t.Places_max[i] === 'number' ? t.Places_max[i] : null,
       presents: (effectifs.get(id) || { presents: 0 }).presents,
     });
-  }
+  });
   return { etabs, sansPosition };
 }
 
@@ -3390,7 +3401,9 @@ const TYPE_LIBELLE = { ECO: 'École', CLG: 'Collège', LYC: 'Lycée' };
 const retourSecteur = () =>
   state.secteur && state.secteur.voeux
     ? { libelle: 'Revenir aux vœux ULIS n+1', action: () => openSecteur(state.secteur.retour, { garder: true, voeux: true }) }
-    : { libelle: 'Revenir à tous les dispositifs', action: () => openSecteur(state.secteur.retour, { garder: true }) };
+    : state.secteur && state.secteur.carte
+      ? { libelle: 'Revenir à la carte des dispositifs', action: () => openSecteur(state.secteur.retour, { garder: true, carte: true }) }
+      : { libelle: 'Revenir à tous les dispositifs', action: () => openSecteur(state.secteur.retour, { garder: true }) };
 
 /** Année de la rentrée visée par les vœux : de septembre à décembre, l'année suivante ; de janvier à août, l'année en cours. */
 function anneeCible(d = new Date()) {
@@ -3403,7 +3416,7 @@ const T_SUIVIS_ERS = 'Suivis_ERS'; // Eleve (Réf. Individus), Ers_email, Date_s
 const T_ACCUSES_ERS = 'Accuses_ERS'; // Ers_email, Date_demande, Etat
 const T_ALERTES_ERS = 'Alertes_ERS'; // Eleve (Ref Individus), Ers_origine, Ers_demandeur, Date_alerte, Etat (Nouvelle / Vue)
 
-async function chargerSecteur({ voeux = false } = {}) {
+async function chargerSecteur({ voeux = false, carte = false } = {}) {
   const [t, tScol, tInd] = await Promise.all([lireTable(state.etabTable), lireTable(T_SCOLARITE), lireTable(T_INDIVIDUS)]);
   // Vœux n+1 déjà saisis pour la rentrée visée : ensemble des élèves concernés (table `Voeux`, colonnes Eleve et Annee_cible).
   let avecVoeu = new Set();
@@ -3417,6 +3430,7 @@ async function chargerSecteur({ voeux = false } = {}) {
     });
     prevusParEtab = lireVoeuxExistants(tv).prevus;
   }
+  const positions = carte ? await positionsEtablissements() : null; // la carte des dispositifs lit les positions dans Annuaire_EN
   const idxInd = new Map(tInd.id.map((id, i) => [id, i]));
   const todayIso = new Date().toISOString().slice(0, 10);
   const lignes = lignesDe(tScol);
@@ -3461,6 +3475,8 @@ async function chargerSecteur({ voeux = false } = {}) {
       ers,
       ersh: texte('Uai_ERSH', i).replace(/\s+/g, ' ').trim(),
       places,
+      lat: positions && positions.parId.get(e.id) ? positions.parId.get(e.id).lat : null,
+      lon: positions && positions.parId.get(e.id) ? positions.parId.get(e.id).lon : null,
       presents: n.presents,
       sansVoeu: n.ids.filter((id) => !avecVoeu.has(id)).length,
       prevus: prevusParEtab.get(e.id) || 0,
@@ -3470,21 +3486,21 @@ async function chargerSecteur({ voeux = false } = {}) {
       finProches,
     });
   }
-  return { etabs, avecVoeu, lignes, aSecteur: Boolean(t.Secteur_CDOEA || cdoeaCalc), aErs: Boolean(t.Secteur_ERS || ersCalc) };
+  return { etabs, avecVoeu, lignes, sansPosition: positions ? positions.sansPosition : 0, aSecteur: Boolean(t.Secteur_CDOEA || cdoeaCalc), aErs: Boolean(t.Secteur_ERS || ersCalc) };
 }
 
-async function openSecteur(retour = retourAccueil(), { garder = false, voeux = false } = {}) {
-  if (state.edition) return gardeSortie(() => openSecteur(retour, { garder, voeux }));
+async function openSecteur(retour = retourAccueil(), { garder = false, voeux = false, carte = false } = {}) {
+  if (state.edition) return gardeSortie(() => openSecteur(retour, { garder, voeux, carte }));
   clearNotice();
   let data;
   try {
-    data = await chargerSecteur({ voeux });
+    data = await chargerSecteur({ voeux, carte });
   } catch (err) {
     notify('error', `Lecture des ${voeux ? 'vœux' : 'établissements'} impossible : ${err.message}`);
     return;
   }
   const prec = garder && state.secteur ? state.secteur : null;
-  state.secteur = { voeux, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', commune: '', occup: '', voeux: '' } };
+  state.secteur = { voeux, carte, carteObj: prec && prec.carte === carte ? prec.carteObj : undefined, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', commune: '', occup: '', voeux: '' } };
   state.step = 0;
   masquerPages();
   $('#step-secteur').hidden = false;
@@ -3492,8 +3508,8 @@ async function openSecteur(retour = retourAccueil(), { garder = false, voeux = f
     h(
       'div',
       { class: 'fr-stepper' },
-      h('h1', { class: 'fr-stepper__title', id: 'h-secteur', tabindex: '-1' }, voeux ? `Vœux ULIS n+1 (rentrée ${anneeCible()})` : 'Tous les dispositifs'),
-      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
+      h('h1', { class: 'fr-stepper__title', id: 'h-secteur', tabindex: '-1' }, voeux ? `Vœux ULIS n+1 (rentrée ${anneeCible()})` : carte ? 'Carte des dispositifs' : 'Tous les dispositifs'),
+      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : carte ? "Mêmes filtres que « Tous les dispositifs ». Un clic sur un repère met l'établissement en évidence dans le tableau ; un clic sur son nom ouvre son dispositif." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
     ),
     h(
       'nav',
@@ -3578,6 +3594,29 @@ function rendreSecteur() {
       champ.setSelectionRange(champ.value.length, champ.value.length);
     },
   });
+  // Carte des dispositifs : un repère par établissement affiché dans le tableau (même numéro), couleur selon l'occupation.
+  const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--plein' };
+  const placesLib = (e) => `${e.presents}${e.places !== null ? ` / ${e.places}` : ''}`;
+  const surCarte = sc.carte ? liste.map((e, i) => ({ e, rang: i + 1 })).filter(({ e }) => e.lat !== null && e.lon !== null) : [];
+  const choisirEtab = (id) => {
+    sc.choisi = id;
+    sc.carteObj.surligner(id);
+    document.querySelectorAll('#secteur tr[data-id]').forEach((tr) => tr.classList.toggle('ligne-choisie', Number(tr.dataset.id) === id));
+    document.querySelector(`#secteur tr[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+  };
+  if (sc.carte && !sc.carteObj) sc.carteObj = creerCarte({ hauteur: 440, etiquette: 'Carte des dispositifs ULIS ; le tableau ci-dessous donne les mêmes informations', onChoix: (id) => choisirEtab(id) });
+  const blocCarte = sc.carte && liste.length
+    ? h(
+        'div',
+        { class: 'fr-mb-2w' },
+        sc.carteObj.el,
+        h(
+          'p',
+          { class: 'fr-hint-text fr-mt-1w fr-mb-0' },
+          `Repères numérotés comme le tableau ; vert : places disponibles, orange : presque plein, rouge : plein, bleu : capacité inconnue. Un clic sur un repère met la ligne en évidence.${surCarte.length < liste.length ? ` ${liste.length - surCarte.length} établissement${liste.length - surCarte.length > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE} : non repéré${liste.length - surCarte.length > 1 ? 's' : ''} sur la carte.` : ''} Fond de carte : Géoplateforme (IGN).`,
+        ),
+      )
+    : h('span');
   $('#secteur').replaceChildren(
     h(
       'div',
@@ -3599,9 +3638,10 @@ function rendreSecteur() {
           : null,
       ]),
     ),
-    sc.voeux ? h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-mb-2w bouton-ecriture', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves({ libelle: 'Revenir aux vœux ULIS n+1', action: () => openSecteur(sc.retour, { garder: true, voeux: true }) }) }, 'Nouveaux élèves et élèves hors secteur') : null,
+    sc.voeux ? h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-mb-2w bouton-ecriture', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves({ libelle: 'Revenir aux vœux ULIS n+1', action: () => openSecteur(sc.retour, { garder: true, voeux: true }) }) }, 'Nouveaux élèves et élèves hors secteur') : h('span'),
     etabs.some((e) => e.secteurNum === null) ? h('p', { class: 'fr-hint-text', id: 'secteur-inconnu' }, `${etabs.filter((e) => e.secteurNum === null).length} établissement(s) sans numéro de secteur reconnu : ils n'apparaissent pas quand un secteur est choisi.`) : h('span'),
     h('p', { role: 'status' }, `${liste.length} établissement${liste.length > 1 ? 's' : ''} · ${totalPresents} élève${totalPresents > 1 ? 's' : ''} présent${totalPresents > 1 ? 's' : ''}${totalPlaces ? ` sur ${totalPlaces} places (${totalPlaces - totalPresents >= 0 ? `${totalPlaces - totalPresents} libre${totalPlaces - totalPresents > 1 ? 's' : ''}` : `dépassement de ${totalPresents - totalPlaces}`})` : ''}`),
+    blocCarte,
     liste.length === 0
       ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm' }, h('p', {}, 'Aucun établissement ne correspond à ces filtres.'))
       : h(
@@ -3624,11 +3664,11 @@ function rendreSecteur() {
                   h(
                     'tbody',
                     {},
-                    liste.map((e) =>
+                    liste.map((e, i) =>
                       h(
                         'tr',
-                        {},
-                        h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: sc.voeux ? "Ouvrir les vœux des élèves de cet établissement" : 'Ouvrir le dispositif de cet établissement', onclick: () => (sc.voeux ? openVoeuxEtab(e.id, retourSecteur()) : openDispositif(e.id, retourSecteur())) }, e.label)),
+                        { 'data-id': e.id, class: sc.carte && sc.choisi === e.id ? 'ligne-choisie' : null },
+                        h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: sc.voeux ? "Ouvrir les vœux des élèves de cet établissement" : 'Ouvrir le dispositif de cet établissement', onclick: () => (sc.voeux ? openVoeuxEtab(e.id, retourSecteur()) : openDispositif(e.id, retourSecteur())) }, sc.carte ? `${i + 1}. ${e.label}` : e.label)),
                         h('td', {}, e.type),
                         h('td', {}, e.commune || '—'),
                         aSecteur ? h('td', {}, e.secteurNum !== null ? String(e.secteurNum) : e.secteur || '—') : null,
@@ -3646,6 +3686,16 @@ function rendreSecteur() {
           ),
         ),
   );
+  if (sc.carte && liste.length) {
+    const ids = surCarte.map(({ e }) => e.id).sort((a, b) => a - b).join(',');
+    const garderVue = sc.idsCarte === ids; // tri ou saisie qui ne change pas l'ensemble : la carte garde son cadrage
+    sc.idsCarte = ids;
+    sc.carteObj.definirPoints(
+      null,
+      surCarte.map(({ e, rang }) => ({ id: e.id, label: e.label, lat: e.lat, lon: e.lon, rang, classe: (NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || ''), titre: `${rang}. ${e.label} : ${placesLib(e)} élève${e.presents > 1 ? 's' : ''}` })),
+      { garderVue },
+    );
+  }
 }
 
 
@@ -4355,6 +4405,8 @@ async function ecrireAccuse() {
 
 $('#btn-secteur').addEventListener('click', () => openSecteur(retourAccueil()));
 $('#btn-voeux').addEventListener('click', () => openSecteur(retourAccueil(), { voeux: true }));
+$('#btn-carte').addEventListener('click', () => openSecteur(retourAccueil(), { carte: true }));
+$('#btn-carte').hidden = !CARTE_ADRESSE; // le même interrupteur retire toutes les cartes
 
 /* ------------------------------------------------------------------ */
 /* Élèves exclus                                                       */
@@ -4525,7 +4577,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202e';
+const VERSION_APP = '20261202f';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

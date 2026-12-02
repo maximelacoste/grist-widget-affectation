@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-map/icons-map.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-business/icons-business.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-device/icons-device.min.css">
-  <link rel="stylesheet" href="src/style.css?v=20261202e">
+  <link rel="stylesheet" href="src/style.css?v=20261202f">
   <!-- API de plugin Grist : copie datée de l'instance (vendor/grist/VERSION : source, date, empreinte SHA-256), pour ne charger
        aucun script depuis un site tiers. Mise à jour volontaire : sh scripts/vendor-grist-api.sh https://<instance> -->
   <script src="vendor/grist/grist-plugin-api.js"></script>
@@ -69,8 +69,11 @@
           <div id="etab-results" class="fr-mt-2w"></div>
           <div class="fr-mt-6w accueil-bloc accueil-bloc--droite">
             <h3 class="fr-h5">Tous les dispositifs</h3>
-            <p class="fr-hint-text">Parcourir tous les dispositifs ULIS : recherche, secteur, type d'établissement, ERS, occupation.</p>
-            <button class="fr-btn" type="button" id="btn-secteur" title="Ouvrir la liste des établissements avec ULIS, avec des sélecteurs de secteur, de type et d'ERS">Tous les dispositifs</button>
+            <p class="fr-hint-text">Parcourir tous les dispositifs ULIS, en liste ou sur une carte : recherche, secteur, type d'établissement, ERS, occupation.</p>
+            <div class="fr-btns-group fr-btns-group--inline">
+              <button class="fr-btn" type="button" id="btn-secteur" title="Ouvrir la liste des établissements avec ULIS, avec des sélecteurs de secteur, de type et d'ERS">Tous les dispositifs</button>
+              <button class="fr-btn" type="button" id="btn-carte" title="Voir les établissements avec ULIS sur une carte, avec les mêmes sélecteurs que « Tous les dispositifs »">Carte des dispositifs</button>
+            </div>
           </div>
           <div class="fr-mt-6w accueil-bloc accueil-bloc--droite">
             <h3 class="fr-h5">Vœux ULIS n+1</h3>
@@ -181,7 +184,7 @@
 
   <script type="module" src="vendor/dsfr/dsfr.module.min.js"></script>
   <script nomodule src="vendor/dsfr/dsfr.nomodule.min.js"></script>
-  <script src="src/garde.js?v=20261202e"></script>
-  <script type="module" src="src/app.js?v=20261202e"></script>
+  <script src="src/garde.js?v=20261202f"></script>
+  <script type="module" src="src/app.js?v=20261202f"></script>
 </body>
 </html>
