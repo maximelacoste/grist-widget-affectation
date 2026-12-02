@@ -222,7 +222,10 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 .carte-repere--libre { background: #18753c; }
 .carte-repere--presque { background: #b34000; }
 .carte-repere--plein { background: #c9191e; }
-.ligne-choisie td { background: #fff4c2; }
+.carte-cadre { position: relative; }
+.carte-cadre .carte { min-height: 420px; }
+.carte-panneau { position: absolute; left: 0.5rem; bottom: 1.75rem; z-index: 6; max-width: min(24rem, calc(100% - 1rem)); padding: 0.75rem 1rem; background: var(--background-default-grey, #fff); border: 1px solid var(--border-default-grey, #ddd); box-shadow: 0 2px 8px rgba(0, 0, 18, .25); }
+.carte-panneau[hidden] { display: none; }
 .carte-repere--depart { background: #18753c; z-index: 3; }
 .carte-viseur { position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; transform: translate(-50%, -50%); pointer-events: none; z-index: 3; }
 .carte-viseur[hidden] { display: none; }

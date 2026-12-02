@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202h';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202i';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -31,7 +31,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
   const viseur = el('div', { class: 'carte-viseur', hidden: true, 'aria-hidden': 'true' });
   const racine = el(
     'div',
-    { class: 'carte', style: `height:${hauteur}px`, role: 'group', 'aria-label': etiquette },
+    { class: 'carte', style: `height:${typeof hauteur === 'number' ? `${hauteur}px` : hauteur}`, role: 'group', 'aria-label': etiquette },
     scene,
     viseur,
     el('div', { class: 'carte-zoom' }, zoomPlus, zoomMoins),
@@ -164,10 +164,10 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
       viseur.hidden = !oui;
     },
     /** Met un établissement en évidence (liste -> carte) et recentre dessus sans changer le zoom. */
-    surligner(id) {
+    surligner(id, { recentrer = true } = {}) {
       choisi = id;
       const e = etabs.find((x) => x.id === id);
-      if (e) {
+      if (e && recentrer) {
         const p = pixelMonde(e.lon, e.lat, z);
         cx = p.x;
         cy = p.y;

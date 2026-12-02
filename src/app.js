@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202h';
-import { attachSuggest } from './suggest.js?v=20261202h';
-import { creerCarte } from './carte.js?v=20261202h';
-import { initAccessibilite } from './accessibilite.js?v=20261202h';
-import { activerCalendriers } from './calendrier.js?v=20261202h';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202i';
+import { attachSuggest } from './suggest.js?v=20261202i';
+import { creerCarte } from './carte.js?v=20261202i';
+import { initAccessibilite } from './accessibilite.js?v=20261202i';
+import { activerCalendriers } from './calendrier.js?v=20261202i';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3509,7 +3509,7 @@ async function openSecteur(retour = retourAccueil(), { garder = false, voeux = f
       'div',
       { class: 'fr-stepper' },
       h('h1', { class: 'fr-stepper__title', id: 'h-secteur', tabindex: '-1' }, voeux ? `Vœux ULIS n+1 (rentrée ${anneeCible()})` : carte ? 'Carte des dispositifs' : 'Tous les dispositifs'),
-      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : carte ? "Mêmes filtres que « Tous les dispositifs ». Un clic sur un repère met l'établissement en évidence dans le tableau ; un clic sur son nom ouvre son dispositif." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
+      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : carte ? "Mêmes filtres que « Tous les dispositifs », sur une carte. Un clic sur un repère affiche l'établissement et le lien vers son dispositif." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
     ),
     h(
       'nav',
@@ -3598,22 +3598,37 @@ function rendreSecteur() {
   const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--plein' };
   const placesLib = (e) => `${e.presents}${e.places !== null ? ` / ${e.places}` : ''}`;
   const surCarte = sc.carte ? liste.map((e, i) => ({ e, rang: i + 1 })).filter(({ e }) => e.lat !== null && e.lon !== null) : [];
+  // Fiche de l'établissement choisi, posée sur la carte (la liste complète est dans « Tous les dispositifs »)
+  const panneau = h('div', { class: 'carte-panneau', role: 'status' });
+  const remplirPanneau = () => {
+    const e = liste.find((x) => x.id === sc.choisi);
+    panneau.hidden = !e;
+    if (!e) return;
+    const bo = badgeOccupation(e.presents, e.places);
+    panneau.replaceChildren(
+      h('p', { class: 'fr-text--bold fr-mb-1v' }, e.label),
+      h('p', { class: 'fr-text--sm fr-mb-1v' }, [e.type, e.commune].filter(Boolean).join(' · ')),
+      h('p', { class: 'fr-text--sm fr-mb-1v' }, `${placesLib(e)} élève${e.presents > 1 ? 's' : ''}${e.places !== null ? ' / places' : ''} `, bo || ''),
+      aErs && e.ers ? h('p', { class: 'fr-text--sm fr-mb-1v' }, `ERS : secteur ${e.ers}${e.ersh ? ` (${e.ersh})` : ''}`) : h('span'),
+      h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-mt-1v', title: 'Ouvrir le dispositif de cet établissement', onclick: () => openDispositif(e.id, retourSecteur()) }, 'Ouvrir le dispositif'),
+    );
+  };
   const choisirEtab = (id) => {
     sc.choisi = id;
-    sc.carteObj.surligner(id);
-    document.querySelectorAll('#secteur tr[data-id]').forEach((tr) => tr.classList.toggle('ligne-choisie', Number(tr.dataset.id) === id));
-    document.querySelector(`#secteur tr[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+    sc.carteObj.surligner(id, { recentrer: false });
+    remplirPanneau();
   };
-  if (sc.carte && !sc.carteObj) sc.carteObj = creerCarte({ hauteur: 440, etiquette: 'Carte des dispositifs ULIS ; le tableau ci-dessous donne les mêmes informations', onChoix: (id) => choisirEtab(id) });
+  if (sc.carte && !sc.carteObj) sc.carteObj = creerCarte({ hauteur: '72vh', etiquette: 'Carte des dispositifs ULIS', onChoix: (id) => state.secteur && state.secteur.choisirEtab && state.secteur.choisirEtab(id) });
+  sc.choisirEtab = choisirEtab; // la carte est conservée d'un rendu à l'autre : elle appelle toujours le rendu courant
   const blocCarte = sc.carte && liste.length
     ? h(
         'div',
         { class: 'fr-mb-2w' },
-        sc.carteObj.el,
+        h('div', { class: 'carte-cadre' }, sc.carteObj.el, panneau),
         h(
           'p',
           { class: 'fr-hint-text fr-mt-1w fr-mb-0' },
-          `Repères numérotés comme le tableau ; vert : places disponibles, orange : presque plein, rouge : plein, bleu : capacité inconnue. Un clic sur un repère met la ligne en évidence.${surCarte.length < liste.length ? ` ${liste.length - surCarte.length} établissement${liste.length - surCarte.length > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE} : non repéré${liste.length - surCarte.length > 1 ? 's' : ''} sur la carte.` : ''} Fond de carte : Géoplateforme (IGN).`,
+          `Vert : places disponibles, orange : presque plein, rouge : plein, bleu : capacité inconnue. Un clic sur un repère affiche l'établissement et le lien vers son dispositif.${surCarte.length < liste.length ? ` ${liste.length - surCarte.length} établissement${liste.length - surCarte.length > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE} : non repéré${liste.length - surCarte.length > 1 ? 's' : ''} sur la carte.` : ''} Fond de carte : Géoplateforme (IGN).`,
         ),
       )
     : h('span');
@@ -3667,7 +3682,9 @@ function rendreSecteur() {
     blocCarte,
     liste.length === 0
       ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm' }, h('p', {}, 'Aucun établissement ne correspond à ces filtres.'))
-      : h(
+      : sc.carte
+        ? h('span')
+        : h(
           'div',
           { class: 'fr-table fr-table--no-caption' },
           h(
@@ -3687,11 +3704,11 @@ function rendreSecteur() {
                   h(
                     'tbody',
                     {},
-                    liste.map((e, i) =>
+                    liste.map((e) =>
                       h(
                         'tr',
-                        { 'data-id': e.id, class: sc.carte && sc.choisi === e.id ? 'ligne-choisie' : null },
-                        h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: sc.voeux ? "Ouvrir les vœux des élèves de cet établissement" : 'Ouvrir le dispositif de cet établissement', onclick: () => (sc.voeux ? openVoeuxEtab(e.id, retourSecteur()) : openDispositif(e.id, retourSecteur())) }, sc.carte ? `${i + 1}. ${e.label}` : e.label)),
+                        {},
+                        h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: sc.voeux ? "Ouvrir les vœux des élèves de cet établissement" : 'Ouvrir le dispositif de cet établissement', onclick: () => (sc.voeux ? openVoeuxEtab(e.id, retourSecteur()) : openDispositif(e.id, retourSecteur())) }, e.label)),
                         h('td', {}, e.type),
                         h('td', {}, e.commune || '—'),
                         aSecteur ? h('td', {}, e.secteurNum !== null ? String(e.secteurNum) : e.secteur || '—') : null,
@@ -3715,9 +3732,10 @@ function rendreSecteur() {
     sc.idsCarte = ids;
     sc.carteObj.definirPoints(
       null,
-      surCarte.map(({ e, rang }) => ({ id: e.id, label: e.label, lat: e.lat, lon: e.lon, rang, classe: (NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || ''), titre: `${rang}. ${e.label} : ${placesLib(e)} élève${e.presents > 1 ? 's' : ''}` })),
+      surCarte.map(({ e, rang }) => ({ id: e.id, label: e.label, lat: e.lat, lon: e.lon, rang: '', classe: (NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || ''), titre: `${rang}. ${e.label} : ${placesLib(e)} élève${e.presents > 1 ? 's' : ''}` })),
       { garderVue },
     );
+    remplirPanneau();
   }
 }
 
@@ -4600,7 +4618,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202h';
+const VERSION_APP = '20261202i';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
