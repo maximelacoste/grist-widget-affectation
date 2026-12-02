@@ -220,3 +220,7 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 .carte-repere--etab { background: var(--background-action-high-blue-france, #000091); }
 .carte-repere--domicile { background: var(--background-action-high-error, #c9191e); z-index: 4; }
 .carte-repere--choisi { outline: 3px solid #ffd800; z-index: 5; }
+.carte-filtres { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
+.carte-filtres .fr-select-group { margin-bottom: 0; min-width: 9rem; }
+.carte-detail { display: block; margin: 0 0 0.125rem; }
+.carte-liste .fr-badge { margin: 0 0 0.125rem; }

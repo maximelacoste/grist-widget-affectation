@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, carteUrl, parseCoord, distanceKm, etabsProches, pixelMonde, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -342,7 +342,7 @@ test('occupation : libre, presque plein, plein, dépassement', () => {
   assert.equal(occupation(14, 16).niveau, 'presque'); // 87,5 %
 });
 
-test('carte : géocodage d\'une adresse puis lien cartes.gouv.fr', () => {
+test('carte : géocodage d\'une adresse', () => {
   const u = new URL(banUrlPoint('12 rue des Lilas', '81370 SAINT-SULPICE-LA-POINTE'));
   assert.equal(u.origin + u.pathname, 'https://data.geopf.fr/geocodage/search/');
   assert.equal(u.searchParams.get('q'), '12 rue des Lilas 81370 SAINT-SULPICE-LA-POINTE');
@@ -356,11 +356,6 @@ test('carte : géocodage d\'une adresse puis lien cartes.gouv.fr', () => {
   assert.equal(parseBanPoint({ features: [{ geometry: { coordinates: ['x', 1] } }] }), null);
   assert.equal(parseBanPoint(null), null);
 
-  const l = new URL(carteUrl(rue));
-  assert.equal(l.origin + l.pathname, 'https://cartes.gouv.fr/explorer-les-cartes/');
-  assert.equal(l.searchParams.get('c'), '1.69,43.77');
-  assert.equal(l.searchParams.get('z'), '17');
-  assert.equal(new URL(carteUrl({ lon: 1, lat: 2, precis: false })).searchParams.get('z'), '13');
 });
 
 test('carte : décimaux, distances et établissements proches', () => {
@@ -415,4 +410,35 @@ test('carte : projection, zoom ajusté et URL de tuile', () => {
   assert.equal(u.searchParams.get('TILECOL'), '2035');
   assert.equal(u.searchParams.get('TILEROW'), '2992');
   assert.equal(u.searchParams.get('LAYER'), 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2');
+});
+
+test('carte : type d\'établissement selon le niveau de l\'élève', () => {
+  const parType = { ECO: ['CP', 'CM2'], CLG: ['6G', '3G'], LYC: ['Lycée', '2PRO'] };
+  assert.equal(typePourNiveau('CM2', parType), 'ECO');
+  assert.equal(typePourNiveau(' 6G ', parType), 'CLG');
+  assert.equal(typePourNiveau('2PRO', parType), 'LYC');
+  assert.equal(typePourNiveau('?', parType), '');
+  assert.equal(typePourNiveau('', parType), '');
+  assert.equal(typePourNiveau(null, parType), '');
+  assert.equal(typePourNiveau('CP', null), '');
+});
+
+test('carte : temps de trajet (API d\'itinéraire)', () => {
+  const u = new URL(itineraireUrl({ lon: 1.69, lat: 43.77 }, { lon: 1.44, lat: 43.6 }, 'pedestrian'));
+  assert.equal(u.origin + u.pathname, 'https://data.geopf.fr/navigation/itineraire');
+  assert.equal(u.searchParams.get('start'), '1.69,43.77');
+  assert.equal(u.searchParams.get('end'), '1.44,43.6');
+  assert.equal(u.searchParams.get('profile'), 'pedestrian');
+  assert.equal(u.searchParams.get('timeUnit'), 'minute');
+  assert.equal(u.searchParams.get('distanceUnit'), 'kilometer');
+  assert.equal(u.searchParams.get('getSteps'), 'false');
+  assert.deepEqual(parseItineraire({ distance: 2.5685, duration: 9.685, geometry: {} }), { km: 2.5685, min: 9.685 });
+  assert.equal(parseItineraire({ distance: '2', duration: 9 }), null);
+  assert.equal(parseItineraire({ error: 'x' }), null);
+  assert.equal(parseItineraire(null), null);
+  assert.equal(dureeTexte(9.685), '10 min');
+  assert.equal(dureeTexte(0.2), "moins d'1 min");
+  assert.equal(dureeTexte(59.4), '59 min');
+  assert.equal(dureeTexte(60), '1 h 00');
+  assert.equal(dureeTexte(75), '1 h 15');
 });

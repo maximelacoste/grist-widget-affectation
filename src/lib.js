@@ -216,9 +216,12 @@ export function parseBanPoint(json) {
   return { lon: c[0], lat: c[1], precis: f.properties?.type !== 'municipality' };
 }
 
-/** Lien cartes.gouv.fr (Explorer les cartes) centré sur un point : `c` = longitude,latitude ; `z` = zoom. */
-export function carteUrl({ lon, lat, precis = true }) {
-  return `https://cartes.gouv.fr/explorer-les-cartes/?${new URLSearchParams({ c: `${lon},${lat}`, z: precis ? '17' : '13', permalink: 'yes' })}`;
+/** Type d'établissement (ECO / CLG / LYC) qui accueille un niveau, d'après `parType` (type -> liste de niveaux) ; '' si inconnu. */
+export function typePourNiveau(niveau, parType) {
+  const n = String(niveau ?? '').trim();
+  if (!n) return '';
+  for (const [type, liste] of Object.entries(parType || {})) if (Array.isArray(liste) && liste.includes(n)) return type;
+  return '';
 }
 
 // ---- Carte : calculs de position (sans dépendance, testés dans test/lib.test.js) ----
@@ -246,6 +249,27 @@ export function etabsProches(centre, etabs, rayonKm) {
     .map((e) => ({ ...e, km: distanceKm(centre, e) }))
     .filter((e) => e.km <= rayonKm)
     .sort((a, b) => a.km - b.km || String(a.label).localeCompare(String(b.label), 'fr'));
+}
+
+/** Itinéraire de la Géoplateforme (OSRM sur la BD TOPO) : distance en km et durée en minutes. `profile` : 'car' ou 'pedestrian'. */
+export function itineraireUrl(depart, arrivee, profile = 'car') {
+  const q = new URLSearchParams({ resource: 'bdtopo-osrm', start: `${depart.lon},${depart.lat}`, end: `${arrivee.lon},${arrivee.lat}`, profile, optimization: 'fastest', getSteps: 'false', distanceUnit: 'kilometer', timeUnit: 'minute', geometryFormat: 'geojson' });
+  return `https://data.geopf.fr/navigation/itineraire?${q}`;
+}
+
+/** Réponse de l'API d'itinéraire -> `{ km, min }`, ou null si la réponse n'a pas de distance et de durée numériques. */
+export function parseItineraire(json) {
+  const km = json?.distance;
+  const min = json?.duration;
+  return Number.isFinite(km) && Number.isFinite(min) && km >= 0 && min >= 0 ? { km, min } : null;
+}
+
+/** Durée en minutes -> « 10 min », « 1 h 05 », « moins d'1 min ». */
+export function dureeTexte(min) {
+  const m = Math.round(min);
+  if (m < 1) return "moins d'1 min";
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
 
 export const TUILE = 256;
