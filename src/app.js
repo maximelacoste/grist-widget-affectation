@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202k';
-import { attachSuggest } from './suggest.js?v=20261202k';
-import { creerCarte } from './carte.js?v=20261202k';
-import { initAccessibilite } from './accessibilite.js?v=20261202k';
-import { activerCalendriers } from './calendrier.js?v=20261202k';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202l';
+import { attachSuggest } from './suggest.js?v=20261202l';
+import { creerCarte } from './carte.js?v=20261202l';
+import { initAccessibilite } from './accessibilite.js?v=20261202l';
+import { activerCalendriers } from './calendrier.js?v=20261202l';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3500,7 +3500,7 @@ async function openSecteur(retour = retourAccueil(), { garder = false, voeux = f
     return;
   }
   const prec = garder && state.secteur ? state.secteur : null;
-  state.secteur = { voeux, carte, carteObj: prec && prec.carte === carte ? prec.carteObj : undefined, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', commune: '', occup: '', voeux: '' } };
+  state.secteur = { voeux, carte, carteObj: prec && prec.carte === carte ? prec.carteObj : undefined, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', communeQ: '', occup: '', voeux: '' } };
   state.step = 0;
   masquerPages();
   $('#step-secteur').hidden = false;
@@ -3551,7 +3551,11 @@ function rendreSecteur() {
   };
   const jetons = normSearch(f.q || '').split(/\s+/).filter(Boolean);
   const correspond = (e) => !jetons.length || jetons.every((t) => normSearch(`${e.label} ${e.commune} ${e.uai} ${e.type}`).includes(t));
-  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && (!f.commune || e.commune === f.commune) && (!f.communeQ || normSearch(e.commune).includes(normSearch(f.communeQ).trim())) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
+  // Commune : texte libre avec suggestions ; un nom de commune saisi en entier ne retient que cette commune (« Albi » sans « Albières »)
+  const cq = normSearch(f.communeQ || '').trim();
+  const communeExacte = cq && communes.some((c) => normSearch(c).trim() === cq);
+  const correspondCommune = (e) => !cq || (communeExacte ? normSearch(e.commune).trim() === cq : normSearch(e.commune).includes(cq));
+  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && correspondCommune(e) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
   const val = clesTri[tri.cle];
   const liste = [...liste0].sort((a, b) => {
     const x = val(a);
@@ -3639,7 +3643,7 @@ function rendreSecteur() {
     autocomplete: 'off',
     list: 'liste-communes',
     value: f.communeQ || '',
-    title: "Saisissez une partie du nom de la commune : la liste se réduit au fil de la frappe (en plus du menu « Commune »)",
+    title: "Saisissez une partie du nom de la commune (ou choisissez une suggestion) : la liste se réduit au fil de la frappe",
     oninput: (e) => {
       f.communeQ = e.target.value;
       rendreSecteur();
@@ -3667,11 +3671,10 @@ function rendreSecteur() {
         h(
           'div',
           { class: 'fr-input-group fr-col-12 fr-col-md-4' },
-          h('label', { class: 'fr-label', for: 'f-commune-q' }, 'Rechercher une commune'),
+          h('label', { class: 'fr-label', for: 'f-commune-q' }, 'Commune'),
           h('div', { class: 'fr-input-wrap fr-icon-search-line' }, rechercheCommune),
           h('datalist', { id: 'liste-communes' }, communes.map((c) => h('option', { value: c }))),
         ),
-        selecteur('f-commune', 'commune', 'Commune', communes, 'Ne garder que les établissements de cette commune'),
         selecteur('f-type', 'type', "Type d'établissement", ['École', 'Collège', 'Lycée', ...(etabs.some((e) => e.type === 'Autre') ? ['Autre'] : [])], 'Ne garder que les écoles, collèges ou lycées'),
         aErs ? selecteur('f-ers', 'ers', 'ERS', ersProposes, f.secteur ? `ERS du secteur ${f.secteur} seulement (secteur d'enseignant référent)` : "Ne garder que les établissements de cet ERS (secteur d'enseignant référent)") : null,
         selecteur('f-occup', 'occup', 'Occupation', [['dispo', 'Places disponibles'], ['plein', 'Dispositif plein']], 'Ne garder que les établissements dont le dispositif a encore des places, ou ceux dont le dispositif est plein'),
@@ -4645,7 +4648,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202k';
+const VERSION_APP = '20261202l';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
