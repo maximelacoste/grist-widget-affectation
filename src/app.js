@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202l';
-import { attachSuggest } from './suggest.js?v=20261202l';
-import { creerCarte } from './carte.js?v=20261202l';
-import { initAccessibilite } from './accessibilite.js?v=20261202l';
-import { activerCalendriers } from './calendrier.js?v=20261202l';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202m';
+import { attachSuggest } from './suggest.js?v=20261202m';
+import { creerCarte } from './carte.js?v=20261202m';
+import { initAccessibilite } from './accessibilite.js?v=20261202m';
+import { activerCalendriers } from './calendrier.js?v=20261202m';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3500,7 +3500,7 @@ async function openSecteur(retour = retourAccueil(), { garder = false, voeux = f
     return;
   }
   const prec = garder && state.secteur ? state.secteur : null;
-  state.secteur = { voeux, carte, carteObj: prec && prec.carte === carte ? prec.carteObj : undefined, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', communeQ: '', occup: '', voeux: '' } };
+  state.secteur = { voeux, carte, carteObj: prec && prec.carte === carte ? prec.carteObj : undefined, retour, data, tri: prec ? prec.tri : undefined, filtres: prec ? prec.filtres : { q: '', secteur: '', type: '', ers: '', occup: '', voeux: '' } };
   state.step = 0;
   masquerPages();
   $('#step-secteur').hidden = false;
@@ -3529,7 +3529,6 @@ function rendreSecteur() {
   // Occupation : deux choix seulement ; « presque plein » compte encore comme places disponibles, « dépassement » comme plein
   const OCCUP_GROUPES = { dispo: ['libre', 'presque'], plein: ['plein', 'depassement'] };
   if (f.occup && !OCCUP_GROUPES[f.occup]) f.occup = ''; // valeur d'un ancien choix
-  const communes = [...new Set(etabs.map((e) => e.commune).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   const dansSecteur = (e) => !f.secteur || String(e.secteurNum) === f.secteur;
   // Les ERS proposés dépendent du secteur choisi ; un ERS qui n'en fait plus partie est abandonné.
   // Menu ERS : « Secteur 011 (NOM Prénom) », un seul choix par secteur d'ERS, limité au secteur choisi
@@ -3551,11 +3550,7 @@ function rendreSecteur() {
   };
   const jetons = normSearch(f.q || '').split(/\s+/).filter(Boolean);
   const correspond = (e) => !jetons.length || jetons.every((t) => normSearch(`${e.label} ${e.commune} ${e.uai} ${e.type}`).includes(t));
-  // Commune : texte libre avec suggestions ; un nom de commune saisi en entier ne retient que cette commune (« Albi » sans « Albières »)
-  const cq = normSearch(f.communeQ || '').trim();
-  const communeExacte = cq && communes.some((c) => normSearch(c).trim() === cq);
-  const correspondCommune = (e) => !cq || (communeExacte ? normSearch(e.commune).trim() === cq : normSearch(e.commune).includes(cq));
-  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && correspondCommune(e) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
+  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
   const val = clesTri[tri.cle];
   const liste = [...liste0].sort((a, b) => {
     const x = val(a);
@@ -3636,22 +3631,6 @@ function rendreSecteur() {
         ),
       )
     : h('span');
-  const rechercheCommune = h('input', {
-    class: 'fr-input',
-    id: 'f-commune-q',
-    type: 'search',
-    autocomplete: 'off',
-    list: 'liste-communes',
-    value: f.communeQ || '',
-    title: "Saisissez une partie du nom de la commune (ou choisissez une suggestion) : la liste se réduit au fil de la frappe",
-    oninput: (e) => {
-      f.communeQ = e.target.value;
-      rendreSecteur();
-      const champ = $('#f-commune-q');
-      champ.focus();
-      champ.setSelectionRange(champ.value.length, champ.value.length);
-    },
-  });
   const champLieu = sc.carte
     ? h('input', { class: 'fr-input', id: 'f-lieu', type: 'text', autocomplete: 'off', value: sc.lieu ? sc.lieu.label : '', title: "Saisissez une adresse ou une commune : la carte se centre dessus. Le texte tapé est envoyé à la Base Adresse Nationale (IGN)." })
     : null;
@@ -3665,16 +3644,9 @@ function rendreSecteur() {
         h('label', { class: 'fr-label', for: 'f-q' }, 'Rechercher un dispositif'),
         h('div', { class: 'fr-input-wrap fr-icon-search-line' }, recherche),
       ),
-      champLieu ? h('div', { class: 'fr-input-group fr-col-12 fr-col-md-4' }, h('label', { class: 'fr-label', for: 'f-lieu' }, 'Centrer la carte sur une adresse', h('span', { class: 'fr-hint-text' }, 'Adresse ou commune (Base Adresse Nationale)')), h('div', { class: 'fr-input-wrap fr-icon-map-pin-2-line' }, champLieu)) : null,
+      champLieu ? h('div', { class: 'fr-input-group fr-col-12 fr-col-md-4' }, h('label', { class: 'fr-label', for: 'f-lieu' }, 'Adresse ou commune (Base Adresse Nationale)'), h('div', { class: 'fr-input-wrap fr-icon-map-pin-2-line' }, champLieu)) : null,
       ...(sc.voeux && state.ers ? [] : [
         aSecteur ? selecteur('f-secteur', 'secteur', 'Secteur CDOEA', SECTEURS, 'Ne garder que les établissements du secteur CDOEA 1, 2 ou 3') : null,
-        h(
-          'div',
-          { class: 'fr-input-group fr-col-12 fr-col-md-4' },
-          h('label', { class: 'fr-label', for: 'f-commune-q' }, 'Commune'),
-          h('div', { class: 'fr-input-wrap fr-icon-search-line' }, rechercheCommune),
-          h('datalist', { id: 'liste-communes' }, communes.map((c) => h('option', { value: c }))),
-        ),
         selecteur('f-type', 'type', "Type d'établissement", ['École', 'Collège', 'Lycée', ...(etabs.some((e) => e.type === 'Autre') ? ['Autre'] : [])], 'Ne garder que les écoles, collèges ou lycées'),
         aErs ? selecteur('f-ers', 'ers', 'ERS', ersProposes, f.secteur ? `ERS du secteur ${f.secteur} seulement (secteur d'enseignant référent)` : "Ne garder que les établissements de cet ERS (secteur d'enseignant référent)") : null,
         selecteur('f-occup', 'occup', 'Occupation', [['dispo', 'Places disponibles'], ['plein', 'Dispositif plein']], 'Ne garder que les établissements dont le dispositif a encore des places, ou ceux dont le dispositif est plein'),
@@ -4648,7 +4620,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202l';
+const VERSION_APP = '20261202m';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
