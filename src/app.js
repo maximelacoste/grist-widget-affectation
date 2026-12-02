@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202m';
-import { attachSuggest } from './suggest.js?v=20261202m';
-import { creerCarte } from './carte.js?v=20261202m';
-import { initAccessibilite } from './accessibilite.js?v=20261202m';
-import { activerCalendriers } from './calendrier.js?v=20261202m';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202n';
+import { attachSuggest } from './suggest.js?v=20261202n';
+import { creerCarte } from './carte.js?v=20261202n';
+import { initAccessibilite } from './accessibilite.js?v=20261202n';
+import { activerCalendriers } from './calendrier.js?v=20261202n';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3644,7 +3644,7 @@ function rendreSecteur() {
         h('label', { class: 'fr-label', for: 'f-q' }, 'Rechercher un dispositif'),
         h('div', { class: 'fr-input-wrap fr-icon-search-line' }, recherche),
       ),
-      champLieu ? h('div', { class: 'fr-input-group fr-col-12 fr-col-md-4' }, h('label', { class: 'fr-label', for: 'f-lieu' }, 'Adresse ou commune (Base Adresse Nationale)'), h('div', { class: 'fr-input-wrap fr-icon-map-pin-2-line' }, champLieu)) : null,
+      champLieu ? h('div', { class: 'fr-input-group fr-col-12 fr-col-md-4' }, h('label', { class: 'fr-label', for: 'f-lieu' }, 'Adresse ou commune'), h('div', { class: 'fr-input-wrap fr-icon-map-pin-2-line' }, champLieu)) : null,
       ...(sc.voeux && state.ers ? [] : [
         aSecteur ? selecteur('f-secteur', 'secteur', 'Secteur CDOEA', SECTEURS, 'Ne garder que les établissements du secteur CDOEA 1, 2 ou 3') : null,
         selecteur('f-type', 'type', "Type d'établissement", ['École', 'Collège', 'Lycée', ...(etabs.some((e) => e.type === 'Autre') ? ['Autre'] : [])], 'Ne garder que les écoles, collèges ou lycées'),
@@ -4620,7 +4620,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202m';
+const VERSION_APP = '20261202n';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
