@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202f';
-import { attachSuggest } from './suggest.js?v=20261202f';
-import { creerCarte } from './carte.js?v=20261202f';
-import { initAccessibilite } from './accessibilite.js?v=20261202f';
-import { activerCalendriers } from './calendrier.js?v=20261202f';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202g';
+import { attachSuggest } from './suggest.js?v=20261202g';
+import { creerCarte } from './carte.js?v=20261202g';
+import { initAccessibilite } from './accessibilite.js?v=20261202g';
+import { activerCalendriers } from './calendrier.js?v=20261202g';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -991,7 +991,7 @@ async function positionsEtablissements() {
   if (!colUai) throw new Error(`colonne Uai absente de ${state.etabTable}`);
   let tabRef = null;
   let colRef = null;
-  if (colUai.type.startsWith('Ref:')) {
+  if ((colUai.type || '').startsWith('Ref:')) {
     const nom = colUai.type.slice(4);
     tabRef = await lireTable(nom);
     colRef = [...state.colById.values()].find((c) => c.tableId === nom && /^uai$/i.test(c.colId) && tabRef[c.colId])?.colId;
@@ -1005,7 +1005,7 @@ async function positionsEtablissements() {
       const j = typeof ref === 'number' ? tabRef.id.indexOf(ref) : -1;
       if (j >= 0 && colRef) candidats.push(cleUai(tabRef[colRef][j]));
       candidats.push(cleUai(await valeurColonne(colUai, ref)));
-    } else candidats.push(cleUai(t.Uai[i]));
+    } else candidats.push(cleUai(t.Uai[i]), cleUai(await valeurColonne(colUai, t.Uai[i])));
     const pos = candidats.map((u) => parUai.get(u)).find(Boolean);
     if (!pos) {
       sansPosition += 1;
@@ -2998,7 +2998,7 @@ async function infosEtab(etabId) {
   }
   let coords = 0;
   const uai = colDe('Uai');
-  if (uai && uai.type.startsWith('Ref:')) {
+  if (uai && (uai.type || '').startsWith('Ref:')) {
     const tableUai = uai.type.slice(4);
     const tabU = await lireTable(tableUai);
     const refId = t.Uai[i];
@@ -4577,7 +4577,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202f';
+const VERSION_APP = '20261202g';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
