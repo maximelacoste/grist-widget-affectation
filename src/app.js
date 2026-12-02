@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202j';
-import { attachSuggest } from './suggest.js?v=20261202j';
-import { creerCarte } from './carte.js?v=20261202j';
-import { initAccessibilite } from './accessibilite.js?v=20261202j';
-import { activerCalendriers } from './calendrier.js?v=20261202j';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202k';
+import { attachSuggest } from './suggest.js?v=20261202k';
+import { creerCarte } from './carte.js?v=20261202k';
+import { initAccessibilite } from './accessibilite.js?v=20261202k';
+import { activerCalendriers } from './calendrier.js?v=20261202k';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3595,7 +3595,7 @@ function rendreSecteur() {
     },
   });
   // Carte des dispositifs : un repère par établissement affiché dans le tableau (même numéro), couleur selon l'occupation.
-  const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--plein' };
+  const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--depassement' };
   const placesLib = (e) => `${e.presents}${e.places !== null ? ` / ${e.places}` : ''}`;
   const surCarte = sc.carte ? liste.map((e, i) => ({ e, rang: i + 1 })).filter(({ e }) => e.lat !== null && e.lon !== null) : [];
   // Fiche de l'établissement choisi, posée sur la carte (la liste complète est dans « Tous les dispositifs »)
@@ -3628,7 +3628,7 @@ function rendreSecteur() {
         h(
           'p',
           { class: 'fr-hint-text fr-mt-1w fr-mb-0' },
-          `Vert : places disponibles, orange : presque plein, rouge : plein, bleu : capacité inconnue. Un clic sur un repère affiche l'établissement et le lien vers son dispositif.${surCarte.length < liste.length ? ` ${liste.length - surCarte.length} établissement${liste.length - surCarte.length > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE} : non repéré${liste.length - surCarte.length > 1 ? 's' : ''} sur la carte.` : ''} Fond de carte : Géoplateforme (IGN).`,
+          `Couleurs des pastilles d'occupation : vert, places libres ; jaune, presque plein ; orange, plein ; rouge, dépassement ; bleu, capacité inconnue. Un clic sur un repère affiche l'établissement et le lien vers son dispositif.${surCarte.length < liste.length ? ` ${liste.length - surCarte.length} établissement${liste.length - surCarte.length > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE} : non repéré${liste.length - surCarte.length > 1 ? 's' : ''} sur la carte.` : ''} Fond de carte : Géoplateforme (IGN).`,
         ),
       )
     : h('span');
@@ -4645,7 +4645,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202j';
+const VERSION_APP = '20261202k';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
