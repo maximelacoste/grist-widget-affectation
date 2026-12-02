@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Carte des établissements : on peut déplacer la carte puis « Rechercher autour du centre de la carte » (viseur vert au centre). Le rayon, le type et les temps de trajet sont alors recalculés depuis ce point (repère ◎), « Revenir au domicile » rétablit la recherche initiale.
 - Fiche élève, « Coordonnées » : bouton carte (icône itinéraire) à côté de l'adresse de chaque responsable. Il ouvre une fenêtre avec le domicile et les établissements de `Etablissements_avec_ULIS` dans un rayon au choix (5 à 50 km, 20 par défaut), du type qui correspond au niveau de l'élève (école, collège ou lycée ; modifiable), avec la pastille d'occupation habituelle (places libres, presque plein, plein), le temps de trajet en voiture ou à pied calculé par la Géoplateforme pour les 12 plus proches (le rayon de recherche, lui, est à vol d'oiseau). Les positions viennent de la table `Annuaire_EN` (`identifiant_de_l_etablissement`, `latitude`, `longitude`), reliée par l'UAI. Fond « Plan IGN » de la Géoplateforme, carte écrite sans bibliothèque (`src/carte.js`). La CSP autorise les images de `data.geopf.fr`. `CARTE_ADRESSE = false` dans `src/app.js` retire le bouton.
 - Fiche élève : la ligne « Parents séparés : Non » n'apparaît plus en consultation ; la case reste accessible par « Modifier ».
 - Fiche élève : le téléphone et le courriel du second responsable sont dans son bloc, affiché seulement si « deux adresses » est cochée.

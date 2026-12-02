@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202d';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202e';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -18,17 +18,21 @@ function el(tag, props = {}, ...kids) {
 }
 
 /**
- * Carte vide ; `definirPoints(domicile, etabs)` la remplit. `domicile` : { lat, lon } ; `etabs` : [{ id, label, lat, lon, km }]
- * dans l'ordre voulu (le repère porte le rang dans cette liste). `onChoix(id)` est appelé au clic sur un repère.
+ * Carte vide ; `definirPoints(domicile, etabs, options)` la remplit. `domicile` : { lat, lon } ; `etabs` : [{ id, label, lat, lon, km }]
+ * dans l'ordre voulu (le repère porte le rang dans cette liste). `onChoix(id)` est appelé au clic sur un repère,
+ * `onDeplace()` quand l'utilisateur a déplacé la carte (souris, doigt ou flèches du clavier).
+ * Options de `definirPoints` : `depart` (autre point de départ de la recherche, repéré par ◎) et `garderVue` (ne pas recadrer).
  */
-export function creerCarte({ hauteur = 360, onChoix } = {}) {
+export function creerCarte({ hauteur = 360, onChoix, onDeplace } = {}) {
   const scene = el('div', { class: 'carte-scene' });
   const zoomPlus = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line', title: 'Rapprocher', onclick: () => zoomer(1) }, 'Rapprocher');
   const zoomMoins = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-subtract-line', title: 'Éloigner', onclick: () => zoomer(-1) }, 'Éloigner');
+  const viseur = el('div', { class: 'carte-viseur', hidden: true, 'aria-hidden': 'true' });
   const racine = el(
     'div',
     { class: 'carte', style: `height:${hauteur}px`, role: 'group', 'aria-label': 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' },
     scene,
+    viseur,
     el('div', { class: 'carte-zoom' }, zoomPlus, zoomMoins),
     el('p', { class: 'carte-attrib' }, '© IGN, cartes.gouv.fr'),
   );
@@ -37,6 +41,7 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
   let cx = 0;
   let cy = 0;
   let domicile = null;
+  let depart = null;
   let etabs = [];
   let choisi = null;
   let enAttente = false; // points reçus avant que la carte ait une taille (fenêtre pas encore affichée)
@@ -69,6 +74,7 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
       return b;
     };
     etabs.forEach((e, i) => noeuds.push(repere(e, 'carte-repere--etab', String(i + 1), `${i + 1}. ${e.label}`, e.id)));
+    if (depart) noeuds.push(repere(depart, 'carte-repere--depart', '◎', 'Point de départ de la recherche'));
     if (domicile) noeuds.push(repere(domicile, 'carte-repere--domicile', '⌂', 'Domicile (adresse du responsable)'));
     scene.replaceChildren(...noeuds);
     zoomPlus.disabled = z >= Z_MAX;
@@ -82,7 +88,7 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
       return;
     }
     enAttente = false;
-    const v = vueSurPoints([domicile, ...etabs].filter(Boolean), w, h, 40, Z_MIN, 15);
+    const v = vueSurPoints([domicile, depart, ...etabs].filter(Boolean), w, h, 40, Z_MIN, 15);
     if (v) ({ z, cx, cy } = v);
     rendre();
   }
@@ -111,11 +117,14 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
   });
   const fin = (ev) => {
     if (!prise || ev.pointerId !== prise.id) return;
-    cx -= ev.clientX - prise.x;
-    cy -= ev.clientY - prise.y;
+    const dx = ev.clientX - prise.x;
+    const dy = ev.clientY - prise.y;
+    cx -= dx;
+    cy -= dy;
     prise = null;
     racine.classList.remove('carte--deplace');
     rendre();
+    if (Math.abs(dx) + Math.abs(dy) > 3) onDeplace?.();
   };
   racine.addEventListener('pointerup', fin);
   racine.addEventListener('pointercancel', fin);
@@ -127,6 +136,7 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
       cx += pas[0];
       cy += pas[1];
       rendre();
+      onDeplace?.();
     } else if (ev.key === '+') zoomer(1);
     else if (ev.key === '-') zoomer(-1);
   });
@@ -136,11 +146,21 @@ export function creerCarte({ hauteur = 360, onChoix } = {}) {
 
   return {
     el: racine,
-    definirPoints(dom, liste) {
+    definirPoints(dom, liste, { depart: dep = null, garderVue = false } = {}) {
       domicile = dom;
+      depart = dep;
       etabs = liste;
       choisi = null;
-      ajuster();
+      if (garderVue && taille().w) rendre();
+      else ajuster();
+    },
+    /** Coordonnées du centre de la carte (le viseur). */
+    centre() {
+      return lonLatDepuisPixel(cx, cy, z);
+    },
+    /** Montre ou cache le viseur au centre : le point que prendrait une nouvelle recherche. */
+    afficherViseur(oui) {
+      viseur.hidden = !oui;
     },
     /** Met un établissement en évidence (liste -> carte) et recentre dessus sans changer le zoom. */
     surligner(id) {

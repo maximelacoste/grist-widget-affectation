@@ -281,6 +281,13 @@ export function pixelMonde(lon, lat, z) {
   return { x: ((lon + 180) / 360) * taille, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * taille };
 }
 
+/** Inverse de `pixelMonde` : longitude et latitude du point situé à (x, y) pixels dans le monde entier au zoom `z`. */
+export function lonLatDepuisPixel(x, y, z) {
+  const taille = TUILE * 2 ** z;
+  const n = Math.PI - (2 * Math.PI * y) / taille;
+  return { lon: (x / taille) * 360 - 180, lat: (Math.atan(Math.sinh(n)) * 180) / Math.PI };
+}
+
 /** Plus fort zoom où tous les points tiennent dans `largeur` x `hauteur` (marge en pixels), avec le centre de la vue en pixels monde. */
 export function vueSurPoints(points, largeur, hauteur, marge = 36, zMin = 5, zMax = 16) {
   if (!points.length) return null;

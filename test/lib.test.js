@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -381,6 +381,14 @@ test('carte : décimaux, distances et établissements proches', () => {
   assert.deepEqual(proches.map((e) => e.id), [2, 3]);
   assert.ok(proches[0].km < proches[1].km);
   assert.equal(etabsProches(paris, etabs, 1000).length, 3);
+});
+
+test('carte : la projection inverse retrouve le point', () => {
+  for (const [lon, lat, z] of [[1.69, 43.77, 12], [-61.5, 16.2, 9], [0, 0, 0], [179, -60, 15]]) {
+    const p = pixelMonde(lon, lat, z);
+    const q = lonLatDepuisPixel(p.x, p.y, z);
+    assert.ok(Math.abs(q.lon - lon) < 1e-6 && Math.abs(q.lat - lat) < 1e-6, `${lon},${lat},z${z}`);
+  }
 });
 
 test('carte : projection, zoom ajusté et URL de tuile', () => {

@@ -219,6 +219,13 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 .carte-repere { position: absolute; transform: translate(-50%, -50%); min-width: 1.75rem; height: 1.75rem; padding: 0 0.25rem; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 0.8125rem/1 sans-serif; cursor: pointer; z-index: 2; box-shadow: 0 1px 4px rgba(0, 0, 18, .5); }
 .carte-repere--etab { background: var(--background-action-high-blue-france, #000091); }
 .carte-repere--domicile { background: var(--background-action-high-error, #c9191e); z-index: 4; }
+.carte-repere--depart { background: #18753c; z-index: 3; }
+.carte-viseur { position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; transform: translate(-50%, -50%); pointer-events: none; z-index: 3; }
+.carte-viseur[hidden] { display: none; }
+.carte-viseur::before, .carte-viseur::after { content: ''; position: absolute; background: #18753c; box-shadow: 0 0 0 1px #fff; }
+.carte-viseur::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+.carte-viseur::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
+.carte-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
 .carte-repere--choisi { outline: 3px solid #ffd800; z-index: 5; }
 .carte-filtres { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; }
 .carte-filtres .fr-select-group { margin-bottom: 0; min-width: 9rem; }

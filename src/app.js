@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202d';
-import { attachSuggest } from './suggest.js?v=20261202d';
-import { creerCarte } from './carte.js?v=20261202d';
-import { initAccessibilite } from './accessibilite.js?v=20261202d';
-import { activerCalendriers } from './calendrier.js?v=20261202d';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202e';
+import { attachSuggest } from './suggest.js?v=20261202e';
+import { creerCarte } from './carte.js?v=20261202e';
+import { initAccessibilite } from './accessibilite.js?v=20261202e';
+import { activerCalendriers } from './calendrier.js?v=20261202e';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -1038,12 +1038,35 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
     let type = typeAuto;
     let mode = 'car';
     let jeton = 0;
-    const trajets = new Map(); // `${mode}|${id}` -> { km, min } ; null = calcul impossible
-    const cle = (e) => `${mode}|${e.id}`;
+    let depart = domicile; // point de départ de la recherche : le domicile, ou le centre de la carte après déplacement
+    let numDepart = 0; // change avec le point de départ, pour ne pas mélanger les trajets de deux départs
+    let vueLibre = false; // vrai quand l'utilisateur a cadré la carte lui-même : on ne la recadre plus
+    const trajets = new Map(); // `${depart}|${mode}|${id}` -> { km, min } ; null = calcul impossible
+    const cle = (e) => `${numDepart}|${mode}|${e.id}`;
 
     const resume = h('p', { class: 'fr-mb-1w', role: 'status' });
     const liste = h('ol', { class: 'carte-liste fr-mb-0' });
-    const carte = creerCarte({ onChoix: (id) => choisir(id) });
+    const carte = creerCarte({
+      onChoix: (id) => choisir(id),
+      onDeplace: () => {
+        btnCentre.hidden = false;
+        carte.afficherViseur(true);
+      },
+    });
+    const btnCentre = h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-icon-search-line fr-btn--icon-left', hidden: true, title: 'Chercher les établissements autour du centre de la carte (repère vert)', onclick: () => chercherIci() }, 'Rechercher autour du centre de la carte');
+    const btnDomicile = h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-arrow-go-back-line fr-btn--icon-left', hidden: true, title: "Revenir à l'adresse du responsable", onclick: () => revenirDomicile() }, 'Revenir au domicile');
+    const nouveauDepart = (point, libre) => {
+      depart = point;
+      numDepart += 1;
+      vueLibre = libre;
+      trajets.clear();
+      btnCentre.hidden = true;
+      carte.afficherViseur(false);
+      btnDomicile.hidden = point === domicile;
+      changer();
+    };
+    const chercherIci = () => nouveauDepart(carte.centre(), true);
+    const revenirDomicile = () => nouveauDepart(domicile, false);
     const choisir = (id) => {
       carte.surligner(id);
       liste.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.id) === id)));
@@ -1055,7 +1078,7 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
 
     /** Établissements du type choisi dans le rayon ; triés par temps de trajet quand ceux des plus proches sont connus. */
     const ordonner = () => {
-      const proches = etabsProches(domicile, donnees.etabs.filter((e) => !type || e.type === type), rayon);
+      const proches = etabsProches(depart, donnees.etabs.filter((e) => !type || e.type === type), rayon);
       const tete = proches.slice(0, MAX_TRAJETS);
       if (tete.length && tete.every((e) => trajets.has(cle(e)))) {
         const avec = tete.filter((e) => trajets.get(cle(e))).sort((a, b) => trajets.get(cle(a)).min - trajets.get(cle(b)).min);
@@ -1070,7 +1093,7 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
       const echecs = tete.filter((e) => trajets.get(cle(e)) === null).length;
       const calcules = tete.filter((e) => trajets.has(cle(e))).length;
       const morceaux = [
-        `${proches.length} établissement${proches.length > 1 ? 's' : ''} ULIS${type ? ` (${LIBELLE_TYPES[type].toLowerCase()})` : ''} dans un rayon de ${rayon} km à vol d'oiseau${proches.length ? '' : ' : élargissez le rayon'}.`,
+        `${proches.length} établissement${proches.length > 1 ? 's' : ''} ULIS${type ? ` (${LIBELLE_TYPES[type].toLowerCase()})` : ''} dans un rayon de ${rayon} km à vol d'oiseau${depart !== domicile ? ' autour du point choisi sur la carte' : ''}${proches.length ? '' : ' : élargissez le rayon'}.`,
         proches.length && !complet ? `Calcul des temps de trajet : ${calcules} sur ${tete.length}…` : '',
         proches.length && complet ? `Trajets ${MODES_TRAJET[mode].toLowerCase()} calculés pour les ${tete.length} plus proches${proches.length > tete.length ? ', les autres restent classés par distance' : ''}${echecs ? ` (${echecs} indisponible${echecs > 1 ? 's' : ''})` : ''}.` : '',
         sansType ? `${sansType} établissement${sansType > 1 ? 's' : ''} de type non reconnu non affiché${sansType > 1 ? 's' : ''}.` : '',
@@ -1090,7 +1113,7 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
           );
         }),
       );
-      if (ajuster) carte.definirPoints(domicile, proches);
+      if (ajuster) carte.definirPoints(domicile, proches, { depart: depart !== domicile ? depart : null, garderVue: vueLibre });
     };
 
     /** Temps de trajet des plus proches, un par un (5 requêtes par seconde au plus) ; un échec n'arrête pas les autres. */
@@ -1100,8 +1123,9 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
         const k = cle(e);
         if (trajets.has(k)) continue;
         if (!dlg.isConnected || mon !== jeton) return;
+        const depuis = depart;
         try {
-          const r = await fetch(itineraireUrl(domicile, e, mode), { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
+          const r = await fetch(itineraireUrl(depuis, e, mode), { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           trajets.set(k, parseItineraire(await r.json()));
         } catch {
@@ -1130,8 +1154,9 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
       ),
       h('p', { class: 'fr-hint-text fr-mb-1w' }, noteType),
       resume,
+      h('div', { class: 'carte-actions' }, btnCentre, btnDomicile),
       h('div', { class: 'carte-mise-en-page' }, carte.el, liste),
-      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. Temps de trajet estimés par la Géoplateforme (IGN), hors circulation. Fond de carte : Géoplateforme (IGN)."),
+      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. Déplacez la carte puis « Rechercher autour du centre » pour chercher ailleurs (◎ : point choisi). Temps de trajet estimés par la Géoplateforme (IGN), hors circulation. Fond de carte : Géoplateforme (IGN)."),
     );
     changer();
   } catch (e) {
@@ -4500,7 +4525,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202d';
+const VERSION_APP = '20261202e';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
