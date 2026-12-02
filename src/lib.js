@@ -221,6 +221,60 @@ export function carteUrl({ lon, lat, precis = true }) {
   return `https://cartes.gouv.fr/explorer-les-cartes/?${new URLSearchParams({ c: `${lon},${lat}`, z: precis ? '17' : '13', permalink: 'yes' })}`;
 }
 
+// ---- Carte : calculs de position (sans dépendance, testés dans test/lib.test.js) ----
+
+/** Nombre décimal (nombre, ou texte avec virgule ou point) -> nombre, ou null. */
+export function parseCoord(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'string' || !v.trim()) return null;
+  const n = Number(v.trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Distance à vol d'oiseau en km (formule de haversine) entre deux points `{ lat, lon }`. */
+export function distanceKm(a, b) {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad;
+  const dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Établissements `{ lat, lon, ... }` situés à `rayonKm` au plus du `centre`, du plus proche au plus lointain, avec `km`. */
+export function etabsProches(centre, etabs, rayonKm) {
+  return etabs
+    .map((e) => ({ ...e, km: distanceKm(centre, e) }))
+    .filter((e) => e.km <= rayonKm)
+    .sort((a, b) => a.km - b.km || String(a.label).localeCompare(String(b.label), 'fr'));
+}
+
+export const TUILE = 256;
+
+/** Position en pixels du point dans le monde entier au zoom `z` (Web Mercator, tuiles de 256 px, origine en haut à gauche). */
+export function pixelMonde(lon, lat, z) {
+  const taille = TUILE * 2 ** z;
+  const s = Math.min(Math.max(Math.sin((lat * Math.PI) / 180), -0.9999), 0.9999);
+  return { x: ((lon + 180) / 360) * taille, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * taille };
+}
+
+/** Plus fort zoom où tous les points tiennent dans `largeur` x `hauteur` (marge en pixels), avec le centre de la vue en pixels monde. */
+export function vueSurPoints(points, largeur, hauteur, marge = 36, zMin = 5, zMax = 16) {
+  if (!points.length) return null;
+  for (let z = zMax; z >= zMin; z--) {
+    const px = points.map((p) => pixelMonde(p.lon, p.lat, z));
+    const xs = px.map((p) => p.x);
+    const ys = px.map((p) => p.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if (z === zMin || (x1 - x0 <= largeur - 2 * marge && y1 - y0 <= hauteur - 2 * marge)) return { z, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+  }
+}
+
+/** Tuile du fond de carte « Plan IGN » de la Géoplateforme (WMTS public, projection Web Mercator). */
+export function tuileUrl(z, x, y) {
+  const q = new URLSearchParams({ SERVICE: 'WMTS', REQUEST: 'GetTile', VERSION: '1.0.0', LAYER: 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', STYLE: 'normal', TILEMATRIXSET: 'PM', TILEMATRIX: String(z), TILEROW: String(y), TILECOL: String(x), FORMAT: 'image/png' });
+  return `https://data.geopf.fr/wmts?${q}`;
+}
+
 /**
  * Niveaux proposés pour un type d'établissement. `parType` associe un type (ex. « CLG ») à la liste de
  * ses niveaux ; l'ordre de `tous` (celui des choix de la colonne Grist) est conservé. Un type absent de

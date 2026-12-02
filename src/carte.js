@@ -1,0 +1,158 @@
+// Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
+// Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
+import { pixelMonde, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202b';
+
+const Z_MIN = 5;
+const Z_MAX = 17;
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  return e;
+}
+
+/**
+ * Carte vide ; `definirPoints(domicile, etabs)` la remplit. `domicile` : { lat, lon } ; `etabs` : [{ id, label, lat, lon, km }]
+ * dans l'ordre voulu (le repère porte le rang dans cette liste). `onChoix(id)` est appelé au clic sur un repère.
+ */
+export function creerCarte({ hauteur = 360, onChoix } = {}) {
+  const scene = el('div', { class: 'carte-scene' });
+  const zoomPlus = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line', title: 'Rapprocher', onclick: () => zoomer(1) }, 'Rapprocher');
+  const zoomMoins = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-subtract-line', title: 'Éloigner', onclick: () => zoomer(-1) }, 'Éloigner');
+  const racine = el(
+    'div',
+    { class: 'carte', style: `height:${hauteur}px`, role: 'group', 'aria-label': 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' },
+    scene,
+    el('div', { class: 'carte-zoom' }, zoomPlus, zoomMoins),
+    el('p', { class: 'carte-attrib' }, '© IGN, cartes.gouv.fr'),
+  );
+
+  let z = 12;
+  let cx = 0;
+  let cy = 0;
+  let domicile = null;
+  let etabs = [];
+  let choisi = null;
+  let enAttente = false; // points reçus avant que la carte ait une taille (fenêtre pas encore affichée)
+
+  const taille = () => ({ w: racine.clientWidth, h: racine.clientHeight });
+
+  function rendre() {
+    const { w, h } = taille();
+    if (!w || !h) return;
+    const ox = cx - w / 2;
+    const oy = cy - h / 2;
+    const nb = 2 ** z;
+    scene.style.transform = 'translate3d(0,0,0)';
+    const noeuds = [];
+    for (let ty = Math.floor(oy / TUILE); ty <= Math.floor((oy + h) / TUILE); ty++) {
+      if (ty < 0 || ty >= nb) continue;
+      for (let tx = Math.floor(ox / TUILE); tx <= Math.floor((ox + w) / TUILE); tx++) {
+        const col = ((tx % nb) + nb) % nb;
+        const img = el('img', { class: 'carte-tuile', src: tuileUrl(z, col, ty), alt: '', width: TUILE, height: TUILE, draggable: 'false', referrerpolicy: 'no-referrer', decoding: 'async' });
+        img.style.left = `${Math.round(tx * TUILE - ox)}px`;
+        img.style.top = `${Math.round(ty * TUILE - oy)}px`;
+        noeuds.push(img);
+      }
+    }
+    const repere = (p, classe, texte, titre, id) => {
+      const q = pixelMonde(p.lon, p.lat, z);
+      const b = el('button', { type: 'button', class: `carte-repere ${classe}${id !== undefined && id === choisi ? ' carte-repere--choisi' : ''}`, title: titre, 'aria-label': titre, onclick: id !== undefined ? () => onChoix?.(id) : null }, texte);
+      b.style.left = `${Math.round(q.x - ox)}px`;
+      b.style.top = `${Math.round(q.y - oy)}px`;
+      return b;
+    };
+    etabs.forEach((e, i) => noeuds.push(repere(e, 'carte-repere--etab', String(i + 1), `${i + 1}. ${e.label}`, e.id)));
+    if (domicile) noeuds.push(repere(domicile, 'carte-repere--domicile', '⌂', 'Domicile (adresse du responsable)'));
+    scene.replaceChildren(...noeuds);
+    zoomPlus.disabled = z >= Z_MAX;
+    zoomMoins.disabled = z <= Z_MIN;
+  }
+
+  function ajuster() {
+    const { w, h } = taille();
+    if (!w || !h) {
+      enAttente = true;
+      return;
+    }
+    enAttente = false;
+    const v = vueSurPoints([domicile, ...etabs].filter(Boolean), w, h, 40, Z_MIN, 15);
+    if (v) ({ z, cx, cy } = v);
+    rendre();
+  }
+
+  function zoomer(delta) {
+    const nz = Math.min(Z_MAX, Math.max(Z_MIN, z + delta));
+    if (nz === z) return;
+    const f = 2 ** (nz - z);
+    cx *= f;
+    cy *= f;
+    z = nz;
+    rendre();
+  }
+
+  // Déplacement : la scène suit le pointeur, les tuiles sont recalculées au relâchement.
+  let prise = null;
+  racine.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button') || ev.button > 0) return;
+    prise = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    racine.setPointerCapture(ev.pointerId);
+    racine.classList.add('carte--deplace');
+  });
+  racine.addEventListener('pointermove', (ev) => {
+    if (!prise || ev.pointerId !== prise.id) return;
+    scene.style.transform = `translate3d(${ev.clientX - prise.x}px,${ev.clientY - prise.y}px,0)`;
+  });
+  const fin = (ev) => {
+    if (!prise || ev.pointerId !== prise.id) return;
+    cx -= ev.clientX - prise.x;
+    cy -= ev.clientY - prise.y;
+    prise = null;
+    racine.classList.remove('carte--deplace');
+    rendre();
+  };
+  racine.addEventListener('pointerup', fin);
+  racine.addEventListener('pointercancel', fin);
+  racine.addEventListener('keydown', (ev) => {
+    if (ev.target !== racine) return;
+    const pas = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[ev.key];
+    if (pas) {
+      ev.preventDefault();
+      cx += pas[0];
+      cy += pas[1];
+      rendre();
+    } else if (ev.key === '+') zoomer(1);
+    else if (ev.key === '-') zoomer(-1);
+  });
+  racine.tabIndex = 0;
+
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => (enAttente ? ajuster() : rendre())).observe(racine);
+
+  return {
+    el: racine,
+    definirPoints(dom, liste) {
+      domicile = dom;
+      etabs = liste;
+      choisi = null;
+      ajuster();
+    },
+    /** Met un établissement en évidence (liste -> carte) et recentre dessus sans changer le zoom. */
+    surligner(id) {
+      choisi = id;
+      const e = etabs.find((x) => x.id === id);
+      if (e) {
+        const p = pixelMonde(e.lon, e.lat, z);
+        cx = p.x;
+        cy = p.y;
+      }
+      rendre();
+    },
+    ajuster,
+  };
+}

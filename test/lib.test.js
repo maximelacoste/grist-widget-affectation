@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, carteUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, carteUrl, parseCoord, distanceKm, etabsProches, pixelMonde, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -361,4 +361,58 @@ test('carte : géocodage d\'une adresse puis lien cartes.gouv.fr', () => {
   assert.equal(l.searchParams.get('c'), '1.69,43.77');
   assert.equal(l.searchParams.get('z'), '17');
   assert.equal(new URL(carteUrl({ lon: 1, lat: 2, precis: false })).searchParams.get('z'), '13');
+});
+
+test('carte : décimaux, distances et établissements proches', () => {
+  assert.equal(parseCoord(43.19), 43.19);
+  assert.equal(parseCoord('43,19805'), 43.19805);
+  assert.equal(parseCoord(' 0.911 '), 0.911);
+  assert.equal(parseCoord(''), null);
+  assert.equal(parseCoord('abc'), null);
+  assert.equal(parseCoord(null), null);
+  assert.equal(parseCoord(NaN), null);
+
+  const paris = { lat: 48.8566, lon: 2.3522 };
+  const lyon = { lat: 45.764, lon: 4.8357 };
+  assert.ok(Math.abs(distanceKm(paris, lyon) - 392) < 3);
+  assert.equal(distanceKm(paris, paris), 0);
+
+  const etabs = [
+    { id: 1, label: 'Loin', lat: 45.764, lon: 4.8357 },
+    { id: 3, label: 'B proche', lat: 48.86, lon: 2.36 },
+    { id: 2, label: 'A tout près', lat: 48.8567, lon: 2.3523 },
+  ];
+  const proches = etabsProches(paris, etabs, 10);
+  assert.deepEqual(proches.map((e) => e.id), [2, 3]);
+  assert.ok(proches[0].km < proches[1].km);
+  assert.equal(etabsProches(paris, etabs, 1000).length, 3);
+});
+
+test('carte : projection, zoom ajusté et URL de tuile', () => {
+  const o = pixelMonde(0, 0, 0);
+  assert.ok(Math.abs(o.x - 128) < 1e-9 && Math.abs(o.y - 128) < 1e-9);
+  assert.ok(Math.abs(pixelMonde(180, 0, 0).x - 256) < 1e-9);
+  assert.ok(pixelMonde(0, 60, 3).y < pixelMonde(0, 0, 3).y); // le nord est en haut
+
+  const dom = { lat: 43.77, lon: 1.69 };
+  const pres = { lat: 43.775, lon: 1.695 };
+  const loin = { lat: 43.6, lon: 1.44 };
+  assert.equal(vueSurPoints([], 600, 360), null);
+  const seul = vueSurPoints([dom], 600, 360);
+  assert.equal(seul.z, 16);
+  const proche = vueSurPoints([dom, pres], 600, 360);
+  const large = vueSurPoints([dom, loin], 600, 360);
+  assert.ok(large.z < proche.z);
+  for (const [pts, v] of [[[dom, loin], large], [[dom, pres], proche]]) {
+    for (const p of pts) {
+      const px = pixelMonde(p.lon, p.lat, v.z);
+      assert.ok(Math.abs(px.x - v.cx) <= 300 && Math.abs(px.y - v.cy) <= 180, 'le point tient dans la vue');
+    }
+  }
+  const u = new URL(tuileUrl(12, 2035, 2992));
+  assert.equal(u.origin + u.pathname, 'https://data.geopf.fr/wmts');
+  assert.equal(u.searchParams.get('TILEMATRIX'), '12');
+  assert.equal(u.searchParams.get('TILECOL'), '2035');
+  assert.equal(u.searchParams.get('TILEROW'), '2992');
+  assert.equal(u.searchParams.get('LAYER'), 'GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2');
 });

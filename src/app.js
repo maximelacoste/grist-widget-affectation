@@ -1,7 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, carteUrl, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202a';
-import { attachSuggest } from './suggest.js?v=20261202a';
-import { initAccessibilite } from './accessibilite.js?v=20261202a';
-import { activerCalendriers } from './calendrier.js?v=20261202a';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, carteUrl, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202b';
+import { attachSuggest } from './suggest.js?v=20261202b';
+import { creerCarte } from './carte.js?v=20261202b';
+import { initAccessibilite } from './accessibilite.js?v=20261202b';
+import { activerCalendriers } from './calendrier.js?v=20261202b';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -930,13 +931,23 @@ function ligneModifiable(libelle, valeur, champs, ctx, extra) {
   return [libelle, [span, zone]];
 }
 
+/** Position d'une adresse (Géoplateforme, sans clé) : { lon, lat, precis }. Lève une erreur lisible sinon. */
+async function geocoderAdresse(adresse, cpVille) {
+  const r = await fetch(banUrlPoint(adresse, cpVille), { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error(`BAN : HTTP ${r.status}`);
+  const point = parseBanPoint(await r.json());
+  if (!point) throw new Error('adresse introuvable');
+  return point;
+}
+
 /**
- * Bouton « voir sur la carte » : au clic, géocode l'adresse (Géoplateforme, sans clé) puis ouvre cartes.gouv.fr centré
- * dessus dans un nouvel onglet. Rien n'est mémorisé ; l'adresse n'est envoyée qu'au clic, sans l'identité de l'élève.
+ * Boutons carte à côté d'une adresse du dossier : (1) ouvrir cartes.gouv.fr centré sur l'adresse dans un nouvel onglet ;
+ * (2) voir les établissements ULIS autour, dans une fenêtre. L'adresse n'est envoyée au géocodeur qu'au clic, sans l'identité
+ * de l'élève ; rien n'est mémorisé.
  */
-function boutonCarte(adresse, cpVille) {
+function boutonsCarte(adresse, cpVille) {
   if (!CARTE_ADRESSE || !adresse || typeof adresse !== 'string' || !adresse.trim()) return null;
-  return h('button', {
+  const ouvrir = h('button', {
     class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-map-pin-2-line fr-ml-1w',
     type: 'button',
     title: "Voir cette adresse sur cartes.gouv.fr (nouvel onglet) : l'adresse est envoyée au service de géocodage de l'IGN",
@@ -945,14 +956,11 @@ function boutonCarte(adresse, cpVille) {
       const onglet = window.open('', '_blank'); // ouvert tout de suite (action de l'utilisateur), redirigé après le géocodage
       bouton.disabled = true;
       try {
-        const r = await fetch(banUrlPoint(adresse, cpVille), { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
-        if (!r.ok) throw new Error(`BAN : HTTP ${r.status}`);
-        const point = parseBanPoint(await r.json());
-        if (!point) throw new Error('adresse introuvable');
+        const point = await geocoderAdresse(adresse, cpVille);
         if (!onglet) throw new Error('ouverture de la carte bloquée par le navigateur');
         onglet.opener = null;
         onglet.location.href = carteUrl(point);
-        if (!point.precis) notify('warning', "Adresse non localisée précisément : la carte est centrée sur la commune.");
+        if (!point.precis) notify('warning', 'Adresse non localisée précisément : la carte est centrée sur la commune.');
       } catch (e) {
         if (onglet) onglet.close();
         notify('warning', `Carte indisponible : ${e.message}.`);
@@ -961,6 +969,109 @@ function boutonCarte(adresse, cpVille) {
       }
     },
   });
+  const proches = h('button', {
+    class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-road-map-line',
+    type: 'button',
+    title: "Voir les établissements ULIS autour de cette adresse : l'adresse est envoyée au service de géocodage de l'IGN, les fonds de carte viennent de la Géoplateforme",
+    onclick: () => ouvrirCarteEtabs(adresse, cpVille),
+  });
+  return [ouvrir, proches];
+}
+
+// ---- Établissements ULIS autour d'une adresse ----
+
+const T_ANNUAIRE = 'Annuaire_EN'; // annuaire de l'éducation nationale : identifiant_de_l_etablissement, latitude, longitude
+const RAYONS_KM = [5, 10, 20, 30, 50];
+const RAYON_DEFAUT_KM = 20;
+const cleUai = (v) => String(cellText(v) ?? '').trim().toUpperCase();
+
+/**
+ * Établissements de `Etablissements_avec_ULIS` avec leur position, lue dans `Annuaire_EN` par l'UAI. Rend
+ * { etabs: [{ id, label, lat, lon }], sansPosition }. L'UAI se lit dans la valeur affichée de la référence `Uai`,
+ * ou à défaut dans la colonne `Uai` de la table référencée.
+ */
+async function etablissementsUlisPositionnes() {
+  let ann;
+  try {
+    ann = await lireTable(T_ANNUAIRE);
+  } catch {
+    throw new Error(`table ${T_ANNUAIRE} introuvable dans le document`);
+  }
+  if (!ann.identifiant_de_l_etablissement || !ann.latitude || !ann.longitude) throw new Error(`${T_ANNUAIRE} : colonnes identifiant_de_l_etablissement, latitude et longitude attendues`);
+  const parUai = new Map();
+  ann.id.forEach((_, i) => {
+    const lat = parseCoord(ann.latitude[i]);
+    const lon = parseCoord(ann.longitude[i]);
+    const uai = cleUai(ann.identifiant_de_l_etablissement[i]);
+    if (uai && lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) parUai.set(uai, { lat, lon });
+  });
+  const t = await lireTable(state.etabTable);
+  const colUai = state.etabCols.find((c) => c.colId === 'Uai' && t.Uai);
+  if (!colUai) throw new Error(`colonne Uai absente de ${state.etabTable}`);
+  let tabRef = null;
+  let colRef = null;
+  if (colUai.type.startsWith('Ref:')) {
+    const nom = colUai.type.slice(4);
+    tabRef = await lireTable(nom);
+    colRef = [...state.colById.values()].find((c) => c.tableId === nom && /^uai$/i.test(c.colId) && tabRef[c.colId])?.colId;
+  }
+  const etabs = [];
+  let sansPosition = 0;
+  for (let i = 0; i < t.id.length; i++) {
+    const candidats = [];
+    if (tabRef) {
+      const ref = t.Uai[i];
+      const j = typeof ref === 'number' ? tabRef.id.indexOf(ref) : -1;
+      if (j >= 0 && colRef) candidats.push(cleUai(tabRef[colRef][j]));
+      candidats.push(cleUai(await valeurColonne(colUai, ref)));
+    } else candidats.push(cleUai(t.Uai[i]));
+    const pos = candidats.map((u) => parUai.get(u)).find(Boolean);
+    if (pos) etabs.push({ id: t.id[i], label: state.etabLabel.get(t.id[i]) || `#${t.id[i]}`, ...pos });
+    else sansPosition += 1;
+  }
+  return { etabs, sansPosition };
+}
+
+const kmFr = (km) => `${km.toFixed(1).replace('.', ',')} km`;
+
+async function ouvrirCarteEtabs(adresse, cpVille) {
+  const corps = h('div', { class: 'carte-corps' }, h('p', { role: 'status' }, "Recherche de l'adresse et des établissements…"));
+  ouvrirModale({ titre: 'Établissements ULIS autour de cette adresse', icone: 'fr-icon-road-map-line', corps, actions: [{ id: 'carte-fermer', libelle: 'Fermer' }], focus: 'carte-fermer', classe: 'modale-carte' });
+  try {
+    const [domicile, donnees] = await Promise.all([geocoderAdresse(adresse, cpVille), etablissementsUlisPositionnes()]);
+    let rayon = RAYON_DEFAUT_KM;
+    const resume = h('p', { class: 'fr-mb-1w', role: 'status' });
+    const liste = h('ol', { class: 'carte-liste fr-mb-0' });
+    const carte = creerCarte({ onChoix: (id) => choisir(id) });
+    const choisir = (id) => {
+      carte.surligner(id);
+      liste.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.id) === id)));
+    };
+    const select = h(
+      'select',
+      { class: 'fr-select', id: 'carte-rayon', onchange: () => { rayon = Number(select.value); maj(); } },
+      RAYONS_KM.map((r) => h('option', { value: r, selected: r === rayon }, `${r} km`)),
+    );
+    const maj = () => {
+      const proches = etabsProches(domicile, donnees.etabs, rayon);
+      resume.textContent = `${proches.length} établissement${proches.length > 1 ? 's' : ''} ULIS dans un rayon de ${rayon} km (à vol d'oiseau)${proches.length ? '' : ' : élargissez le rayon'}.${donnees.sansPosition ? ` ${donnees.sansPosition} établissement${donnees.sansPosition > 1 ? 's' : ''} sans position dans ${T_ANNUAIRE}.` : ''}`;
+      liste.replaceChildren(
+        ...proches.map((e, i) =>
+          h('li', {}, h('button', { type: 'button', class: 'fr-link fr-text--sm', 'data-id': e.id, 'aria-current': 'false', onclick: () => choisir(e.id) }, `${i + 1}. ${e.label}`, h('span', { class: 'fr-hint-text' }, ` ${kmFr(e.km)}`))),
+        ),
+      );
+      carte.definirPoints(domicile, proches);
+    };
+    corps.replaceChildren(
+      h('div', { class: 'fr-select-group fr-mb-1w' }, h('label', { class: 'fr-label', for: 'carte-rayon' }, 'Rayon de recherche'), select),
+      resume,
+      h('div', { class: 'carte-mise-en-page' }, carte.el, liste),
+      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. Distances à vol d'oiseau, pas par la route. Fond de carte : Géoplateforme (IGN)."),
+    );
+    maj();
+  } catch (e) {
+    corps.replaceChildren(h('p', { class: 'fr-error-text', role: 'alert' }, `Carte indisponible : ${e.message}.`));
+  }
 }
 
 function afficherValeur(champ, v) {
@@ -1450,7 +1561,7 @@ async function openDossier(row, origine = 2) {
       h('h3', { class: 'fr-h6' }, 'Second responsable'),
       listeInfos([
         ligneModifiable('Second responsable légal', v2('rep'), [ch.rep2], ctx),
-        ligneModifiable('Adresse', v2('adresse'), [ch.adr2], ctx, boutonCarte(v2('adresse'), cpVille2)),
+        ligneModifiable('Adresse', v2('adresse'), [ch.adr2], ctx, boutonsCarte(v2('adresse'), cpVille2)),
         ligneModifiable('Code postal et commune', cpVille2, ch.cp2 && ch.commune2 ? [ch.cp2, ch.commune2] : [], ctx),
         ...[ch.tel2, ch.courriel2].filter(Boolean).map((c) => ligneModifiable(c.label.replace(' (second responsable)', ''), lienContact(c.label, c.valeur), [c], ctx)),
       ]),
@@ -1472,7 +1583,7 @@ async function openDossier(row, origine = 2) {
     h('h2', { class: 'fr-h6' }, 'Coordonnées'),
     listeInfos([
       ligneModifiable('Représentant(s) légal(aux)', ind.representants, [ch.rep], ctx),
-      ligneModifiable('Adresse', ind.adresse, [ch.adr], ctx, boutonCarte(ind.adresse, ind.cpVille)),
+      ligneModifiable('Adresse', ind.adresse, [ch.adr], ctx, boutonsCarte(ind.adresse, ind.cpVille)),
       ligneModifiable('Code postal et commune', ind.cpVille, ch.cp && ch.commune ? [ch.cp, ch.commune] : [], ctx),
       ...[ch.tel, ch.courriel]
         .filter(Boolean)
@@ -2402,10 +2513,10 @@ function openScolForm(ligne, defauts = {}) {
  * Fenêtre modale commune (<dialog> natif : focus piégé, Échap pour fermer).
  * `actions` : [{ id, libelle, secondaire, onClick }] ; le bouton `focus` reçoit le focus à l'ouverture.
  */
-function ouvrirModale({ titre, icone = 'fr-icon-warning-line', corps, actions, focus }) {
+function ouvrirModale({ titre, icone = 'fr-icon-warning-line', corps, actions, focus, classe = '' }) {
   const dlg = h(
     'dialog',
-    { class: 'modale-confirm', 'aria-labelledby': 'dlg-titre' },
+    { class: `modale-confirm${classe ? ` ${classe}` : ''}`, 'aria-labelledby': 'dlg-titre' },
     h('div', { class: 'modale-entete' }, h('h2', { class: `fr-h5 fr-mb-0 ${icone} fr-icon--lg modale-titre`, id: 'dlg-titre' }, titre)),
     h('div', { class: 'modale-corps' }, corps),
     h(
@@ -2441,6 +2552,7 @@ function ouvrirModale({ titre, icone = 'fr-icon-warning-line', corps, actions, f
   document.body.append(dlg);
   dlg.showModal();
   $(`#${focus}`).focus();
+  return dlg;
 }
 
 /** Depuis le dossier : ouvre la page des affectations de l'élève avec le formulaire de la ligne choisie. */
@@ -4321,7 +4433,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202a';
+const VERSION_APP = '20261202b';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

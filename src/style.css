@@ -200,3 +200,23 @@ body.a11y-interligne { line-height: 1.9; }
 body.a11y-interligne p, body.a11y-interligne li, body.a11y-interligne td, body.a11y-interligne label { line-height: 1.9 !important; }
 body.a11y-liens a, body.a11y-liens .fr-link, body.a11y-liens .lien-etab { text-decoration: underline !important; }
 body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* Mini-carte des établissements ULIS autour d'une adresse */
+.modale-carte { max-width: 56rem; }
+.carte-mise-en-page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (max-width: 48rem) { .carte-mise-en-page { grid-template-columns: 1fr; } }
+.carte-liste { list-style: none; padding: 0; margin: 0; max-height: 360px; overflow-y: auto; }
+.carte-liste li { padding: 0.25rem 0; border-bottom: 1px solid var(--border-default-grey, #ddd); }
+.carte-liste button { text-align: left; }
+.carte-liste button[aria-current="true"] { font-weight: 700; }
+.carte { position: relative; overflow: hidden; background: #e8e8e8; border: 1px solid var(--border-default-grey, #ddd); touch-action: none; cursor: grab; user-select: none; }
+.carte--deplace { cursor: grabbing; }
+.carte-scene { position: absolute; inset: 0; }
+.carte-tuile { position: absolute; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.carte-zoom { position: absolute; top: 0.5rem; right: 0.5rem; display: flex; flex-direction: column; gap: 0.25rem; z-index: 3; }
+.carte-zoom .fr-btn { background: var(--background-default-grey, #fff); }
+.carte-attrib { position: absolute; bottom: 0; right: 0; margin: 0; padding: 0 0.375rem; font-size: 0.75rem; background: rgba(255, 255, 255, .8); z-index: 3; }
+.carte-repere { position: absolute; transform: translate(-50%, -50%); min-width: 1.75rem; height: 1.75rem; padding: 0 0.25rem; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 0.8125rem/1 sans-serif; cursor: pointer; z-index: 2; box-shadow: 0 1px 4px rgba(0, 0, 18, .5); }
+.carte-repere--etab { background: var(--background-action-high-blue-france, #000091); }
+.carte-repere--domicile { background: var(--background-action-high-error, #c9191e); z-index: 4; }
+.carte-repere--choisi { outline: 3px solid #ffd800; z-index: 5; }
