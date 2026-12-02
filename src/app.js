@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202g';
-import { attachSuggest } from './suggest.js?v=20261202g';
-import { creerCarte } from './carte.js?v=20261202g';
-import { initAccessibilite } from './accessibilite.js?v=20261202g';
-import { activerCalendriers } from './calendrier.js?v=20261202g';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202h';
+import { attachSuggest } from './suggest.js?v=20261202h';
+import { creerCarte } from './carte.js?v=20261202h';
+import { initAccessibilite } from './accessibilite.js?v=20261202h';
+import { activerCalendriers } from './calendrier.js?v=20261202h';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3551,7 +3551,7 @@ function rendreSecteur() {
   };
   const jetons = normSearch(f.q || '').split(/\s+/).filter(Boolean);
   const correspond = (e) => !jetons.length || jetons.every((t) => normSearch(`${e.label} ${e.commune} ${e.uai} ${e.type}`).includes(t));
-  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && (!f.commune || e.commune === f.commune) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
+  const liste0 = etabs.filter((e) => correspond(e) && dansSecteur(e) && (!f.type || e.type === f.type) && (!f.ers || e.ers === f.ers) && (!f.commune || e.commune === f.commune) && (!f.communeQ || normSearch(e.commune).includes(normSearch(f.communeQ).trim())) && (!f.voeux || (f.voeux === 'manque' ? e.sansVoeu > 0 : e.presents > 0 && e.sansVoeu === 0)) && (!f.occup || OCCUP_GROUPES[f.occup].includes((occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau)));
   const val = clesTri[tri.cle];
   const liste = [...liste0].sort((a, b) => {
     const x = val(a);
@@ -3617,6 +3617,22 @@ function rendreSecteur() {
         ),
       )
     : h('span');
+  const rechercheCommune = h('input', {
+    class: 'fr-input',
+    id: 'f-commune-q',
+    type: 'search',
+    autocomplete: 'off',
+    list: 'liste-communes',
+    value: f.communeQ || '',
+    title: "Saisissez une partie du nom de la commune : la liste se réduit au fil de la frappe (en plus du menu « Commune »)",
+    oninput: (e) => {
+      f.communeQ = e.target.value;
+      rendreSecteur();
+      const champ = $('#f-commune-q');
+      champ.focus();
+      champ.setSelectionRange(champ.value.length, champ.value.length);
+    },
+  });
   $('#secteur').replaceChildren(
     h(
       'div',
@@ -3629,6 +3645,13 @@ function rendreSecteur() {
       ),
       ...(sc.voeux && state.ers ? [] : [
         aSecteur ? selecteur('f-secteur', 'secteur', 'Secteur CDOEA', SECTEURS, 'Ne garder que les établissements du secteur CDOEA 1, 2 ou 3') : null,
+        h(
+          'div',
+          { class: 'fr-input-group fr-col-12 fr-col-md-4' },
+          h('label', { class: 'fr-label', for: 'f-commune-q' }, 'Rechercher une commune'),
+          h('div', { class: 'fr-input-wrap fr-icon-search-line' }, rechercheCommune),
+          h('datalist', { id: 'liste-communes' }, communes.map((c) => h('option', { value: c }))),
+        ),
         selecteur('f-commune', 'commune', 'Commune', communes, 'Ne garder que les établissements de cette commune'),
         selecteur('f-type', 'type', "Type d'établissement", ['École', 'Collège', 'Lycée', ...(etabs.some((e) => e.type === 'Autre') ? ['Autre'] : [])], 'Ne garder que les écoles, collèges ou lycées'),
         aErs ? selecteur('f-ers', 'ers', 'ERS', ersProposes, f.secteur ? `ERS du secteur ${f.secteur} seulement (secteur d'enseignant référent)` : "Ne garder que les établissements de cet ERS (secteur d'enseignant référent)") : null,
@@ -4577,7 +4600,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202g';
+const VERSION_APP = '20261202h';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- « Tous les dispositifs », « Carte des dispositifs » et « Vœux ULIS n+1 » : champ « Rechercher une commune » (loupe, avec suggestions) en plus du menu « Commune » ; les deux se cumulent.
 - Accueil : bouton « Carte des dispositifs » à côté de « Tous les dispositifs ». Même page, mêmes sélecteurs (recherche, secteur CDOEA, commune, type, ERS, occupation) et même tableau, avec en plus une carte : un repère numéroté comme le tableau par établissement, coloré selon l'occupation (vert places disponibles, orange presque plein, rouge plein, bleu capacité inconnue) ; un clic sur un repère met la ligne en évidence. Positions lues dans `Annuaire_EN`. `CARTE_ADRESSE = false` retire aussi ce bouton.
 - Page « Tous les dispositifs » : le texte « null » ne peut plus s'afficher au-dessus du tableau hors des vœux n+1.
 - Carte des établissements : on peut déplacer la carte puis « Rechercher autour du centre de la carte » (viseur vert au centre). Le rayon, le type et les temps de trajet sont alors recalculés depuis ce point (repère ◎), « Revenir au domicile » rétablit la recherche initiale.
