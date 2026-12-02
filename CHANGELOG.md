@@ -3,6 +3,7 @@
 ## [Non publié]
 
 - « Tous les dispositifs », « Carte des dispositifs » et « Vœux ULIS n+1 » : champ « Rechercher une commune » (loupe, avec suggestions) en plus du menu « Commune » ; les deux se cumulent.
+- Carte des dispositifs : champ « Centrer la carte sur une adresse » (adresse ou commune, suggestions de la Base Adresse Nationale via la Géoplateforme). La carte se centre sur le lieu choisi, repéré par ◎ ; le texte tapé est envoyé à ce service public, sans autre donnée.
 - Accueil : bouton « Carte des dispositifs » à côté de « Tous les dispositifs ». Mêmes sélecteurs (recherche, secteur CDOEA, commune, type, ERS, occupation) que cette page, mais uniquement la carte, en grand (pas de tableau : la liste est dans « Tous les dispositifs »). Un repère par établissement, coloré selon l'occupation (vert places disponibles, orange presque plein, rouge plein, bleu capacité inconnue) ; un clic sur un repère affiche une fiche (type, commune, effectif et pastille, ERS) avec le bouton « Ouvrir le dispositif ». Positions lues dans `Annuaire_EN`. `CARTE_ADRESSE = false` retire aussi ce bouton.
 - Page « Tous les dispositifs » : le texte « null » ne peut plus s'afficher au-dessus du tableau hors des vœux n+1.
 - Carte des établissements : on peut déplacer la carte puis « Rechercher autour du centre de la carte » (viseur vert au centre). Le rayon, le type et les temps de trajet sont alors recalculés depuis ce point (repère ◎), « Revenir au domicile » rétablit la recherche initiale.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -381,6 +381,19 @@ test('carte : décimaux, distances et établissements proches', () => {
   assert.deepEqual(proches.map((e) => e.id), [2, 3]);
   assert.ok(proches[0].km < proches[1].km);
   assert.equal(etabsProches(paris, etabs, 1000).length, 3);
+});
+
+test('BAN : lieux (adresses et communes) avec coordonnées', () => {
+  const json = { features: [
+    { properties: { label: '12 Rue Foch 81000 Albi', type: 'housenumber' }, geometry: { coordinates: [2.14, 43.92] } },
+    { properties: { label: 'Albi', type: 'municipality' }, geometry: { coordinates: [2.15, 43.93] } },
+    { properties: { label: 'Sans coordonnées' }, geometry: {} },
+  ] };
+  const l = parseBanLieux(json);
+  assert.equal(l.length, 2);
+  assert.deepEqual(l[0], { label: '12 Rue Foch 81000 Albi', lat: 43.92, lon: 2.14, commune: false });
+  assert.equal(l[1].commune, true);
+  assert.deepEqual(parseBanLieux(null), []);
 });
 
 test('carte : la projection inverse retrouve le point', () => {

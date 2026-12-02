@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202i';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261202j';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -75,7 +75,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
       return b;
     };
     etabs.forEach((e, i) => noeuds.push(repere(e, `carte-repere--etab${e.classe ? ` ${e.classe}` : ''}`, String(e.rang ?? i + 1), e.titre || `${e.rang ?? i + 1}. ${e.label}`, e.id)));
-    if (depart) noeuds.push(repere(depart, 'carte-repere--depart', '◎', 'Point de départ de la recherche'));
+    if (depart) noeuds.push(repere(depart, 'carte-repere--depart', '◎', depart.titre || 'Point de départ de la recherche'));
     if (domicile) noeuds.push(repere(domicile, 'carte-repere--domicile', '⌂', 'Domicile (adresse du responsable)'));
     scene.replaceChildren(...noeuds);
     zoomPlus.disabled = z >= Z_MAX;
@@ -154,6 +154,14 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
       choisi = null;
       if (garderVue && taille().w) rendre();
       else ajuster();
+    },
+    /** Recentre la carte sur un point, au zoom donné. */
+    centrerSur(p, zoom = 13) {
+      z = Math.min(Z_MAX, Math.max(Z_MIN, zoom));
+      const q = pixelMonde(p.lon, p.lat, z);
+      cx = q.x;
+      cy = q.y;
+      rendre();
     },
     /** Coordonnées du centre de la carte (le viseur). */
     centre() {

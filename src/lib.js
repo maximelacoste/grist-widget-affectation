@@ -202,6 +202,15 @@ export function parseBan(json) {
     .map((p) => ({ label: p.label || `${p.name} ${p.postcode} ${p.city}`, adresse: p.name, cp: String(p.postcode), commune: p.city }));
 }
 
+/** Réponse GeoJSON de la BAN -> `[{ label, lat, lon, commune }]` : adresses et communes (un lieu où centrer une carte, pas une adresse à enregistrer). */
+export function parseBanLieux(json) {
+  const features = Array.isArray(json?.features) ? json.features : [];
+  return features
+    .map((f) => ({ p: f?.properties ?? {}, c: f?.geometry?.coordinates }))
+    .filter(({ p, c }) => p.label && Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]))
+    .map(({ p, c }) => ({ label: String(p.label), lat: c[1], lon: c[0], commune: p.type === 'municipality' }));
+}
+
 /** URL de géocodage d'une adresse complète, un seul résultat (bouton « voir sur la carte » du dossier). */
 export function banUrlPoint(adresse, cpVille) {
   const q = [adresse, cpVille].map((x) => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').slice(0, 200);

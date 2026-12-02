@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202i';
-import { attachSuggest } from './suggest.js?v=20261202i';
-import { creerCarte } from './carte.js?v=20261202i';
-import { initAccessibilite } from './accessibilite.js?v=20261202i';
-import { activerCalendriers } from './calendrier.js?v=20261202i';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202j';
+import { attachSuggest } from './suggest.js?v=20261202j';
+import { creerCarte } from './carte.js?v=20261202j';
+import { initAccessibilite } from './accessibilite.js?v=20261202j';
+import { activerCalendriers } from './calendrier.js?v=20261202j';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3648,6 +3648,9 @@ function rendreSecteur() {
       champ.setSelectionRange(champ.value.length, champ.value.length);
     },
   });
+  const champLieu = sc.carte
+    ? h('input', { class: 'fr-input', id: 'f-lieu', type: 'text', autocomplete: 'off', value: sc.lieu ? sc.lieu.label : '', title: "Saisissez une adresse ou une commune : la carte se centre dessus. Le texte tapé est envoyé à la Base Adresse Nationale (IGN)." })
+    : null;
   $('#secteur').replaceChildren(
     h(
       'div',
@@ -3658,6 +3661,7 @@ function rendreSecteur() {
         h('label', { class: 'fr-label', for: 'f-q' }, 'Rechercher un dispositif'),
         h('div', { class: 'fr-input-wrap fr-icon-search-line' }, recherche),
       ),
+      champLieu ? h('div', { class: 'fr-input-group fr-col-12 fr-col-md-4' }, h('label', { class: 'fr-label', for: 'f-lieu' }, 'Centrer la carte sur une adresse', h('span', { class: 'fr-hint-text' }, 'Adresse ou commune (Base Adresse Nationale)')), h('div', { class: 'fr-input-wrap fr-icon-map-pin-2-line' }, champLieu)) : null,
       ...(sc.voeux && state.ers ? [] : [
         aSecteur ? selecteur('f-secteur', 'secteur', 'Secteur CDOEA', SECTEURS, 'Ne garder que les établissements du secteur CDOEA 1, 2 ou 3') : null,
         h(
@@ -3726,6 +3730,29 @@ function rendreSecteur() {
           ),
         ),
   );
+  if (champLieu) {
+    attachSuggest(champLieu, {
+      minChars: 3,
+      delay: 350,
+      fetchItems: async (query, signal) => {
+        const r = await fetch(banUrl(query), { signal, credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
+        if (!r.ok) throw new Error(`BAN : HTTP ${r.status}`);
+        return parseBanLieux(await r.json());
+      },
+      onPick: (lieu) => {
+        sc.lieu = lieu;
+        rendreSecteur(); // repère ◎ à l'adresse, cadrage inchangé
+        sc.carteObj.centrerSur(lieu, lieu.commune ? 12 : 14);
+      },
+    });
+    champLieu.addEventListener('input', () => {
+      if (champLieu.value.trim() === '' && sc.lieu) {
+        sc.lieu = null;
+        rendreSecteur();
+        $('#f-lieu')?.focus();
+      }
+    });
+  }
   if (sc.carte && liste.length) {
     const ids = surCarte.map(({ e }) => e.id).sort((a, b) => a - b).join(',');
     const garderVue = sc.idsCarte === ids; // tri ou saisie qui ne change pas l'ensemble : la carte garde son cadrage
@@ -3733,7 +3760,7 @@ function rendreSecteur() {
     sc.carteObj.definirPoints(
       null,
       surCarte.map(({ e, rang }) => ({ id: e.id, label: e.label, lat: e.lat, lon: e.lon, rang: '', classe: (NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || ''), titre: `${rang}. ${e.label} : ${placesLib(e)} élève${e.presents > 1 ? 's' : ''}` })),
-      { garderVue },
+      { garderVue, depart: sc.lieu ? { lat: sc.lieu.lat, lon: sc.lieu.lon, titre: `Adresse recherchée : ${sc.lieu.label}` } : null },
     );
     remplirPanneau();
   }
@@ -4618,7 +4645,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202i';
+const VERSION_APP = '20261202j';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
