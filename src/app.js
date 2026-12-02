@@ -1,7 +1,7 @@
-import { statutsEleves, banUrl, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261127g';
-import { attachSuggest } from './suggest.js?v=20261127g';
-import { initAccessibilite } from './accessibilite.js?v=20261127g';
-import { activerCalendriers } from './calendrier.js?v=20261127g';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, carteUrl, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202a';
+import { attachSuggest } from './suggest.js?v=20261202a';
+import { initAccessibilite } from './accessibilite.js?v=20261202a';
+import { activerCalendriers } from './calendrier.js?v=20261202a';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -65,6 +65,8 @@ const P2_COLONNES = {
 // Suggestions d'adresses normées (Base Adresse Nationale, Géoplateforme de l'IGN). Le texte tapé dans le champ
 // adresse est envoyé à ce service public : passer à `false` pour désactiver sans toucher au reste.
 const ADRESSE_SUGGESTIONS = true;
+// Bouton « voir sur la carte » à côté des adresses du dossier (géocodage au clic, puis cartes.gouv.fr). `false` pour le retirer.
+const CARTE_ADRESSE = true;
 
 const STEPS = [
   { title: 'Accueil', next: "Choisir ou créer la fiche de l'élève" },
@@ -920,12 +922,45 @@ function champsDossier(row, ind) {
 }
 
 /** Ligne « libellé : valeur » du dossier. Les champs listés s'ouvrent quand on clique sur « Modifier ». */
-function ligneModifiable(libelle, valeur, champs, ctx) {
+function ligneModifiable(libelle, valeur, champs, ctx, extra) {
   const modifiables = (champs || []).filter(Boolean);
-  const span = h('span', { class: 'dossier-valeur' }, valeur || '—');
+  const span = h('span', { class: 'dossier-valeur' }, valeur || '—', extra); // `extra` (bouton carte) disparaît avec la valeur pendant la modification
   const zone = h('div', { class: 'dossier-champs', hidden: true });
   if (modifiables.length) ctx.lignes.push({ span, zone, champs: modifiables });
   return [libelle, [span, zone]];
+}
+
+/**
+ * Bouton « voir sur la carte » : au clic, géocode l'adresse (Géoplateforme, sans clé) puis ouvre cartes.gouv.fr centré
+ * dessus dans un nouvel onglet. Rien n'est mémorisé ; l'adresse n'est envoyée qu'au clic, sans l'identité de l'élève.
+ */
+function boutonCarte(adresse, cpVille) {
+  if (!CARTE_ADRESSE || !adresse || typeof adresse !== 'string' || !adresse.trim()) return null;
+  return h('button', {
+    class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-map-pin-2-line fr-ml-1w',
+    type: 'button',
+    title: "Voir cette adresse sur cartes.gouv.fr (nouvel onglet) : l'adresse est envoyée au service de géocodage de l'IGN",
+    onclick: async (ev) => {
+      const bouton = ev.currentTarget;
+      const onglet = window.open('', '_blank'); // ouvert tout de suite (action de l'utilisateur), redirigé après le géocodage
+      bouton.disabled = true;
+      try {
+        const r = await fetch(banUrlPoint(adresse, cpVille), { credentials: 'omit', referrerPolicy: 'no-referrer', headers: { accept: 'application/json' } });
+        if (!r.ok) throw new Error(`BAN : HTTP ${r.status}`);
+        const point = parseBanPoint(await r.json());
+        if (!point) throw new Error('adresse introuvable');
+        if (!onglet) throw new Error('ouverture de la carte bloquée par le navigateur');
+        onglet.opener = null;
+        onglet.location.href = carteUrl(point);
+        if (!point.precis) notify('warning', "Adresse non localisée précisément : la carte est centrée sur la commune.");
+      } catch (e) {
+        if (onglet) onglet.close();
+        notify('warning', `Carte indisponible : ${e.message}.`);
+      } finally {
+        bouton.disabled = false;
+      }
+    },
+  });
 }
 
 function afficherValeur(champ, v) {
@@ -1415,7 +1450,7 @@ async function openDossier(row, origine = 2) {
       h('h3', { class: 'fr-h6' }, 'Second responsable'),
       listeInfos([
         ligneModifiable('Second responsable légal', v2('rep'), [ch.rep2], ctx),
-        ligneModifiable('Adresse', v2('adresse'), [ch.adr2], ctx),
+        ligneModifiable('Adresse', v2('adresse'), [ch.adr2], ctx, boutonCarte(v2('adresse'), cpVille2)),
         ligneModifiable('Code postal et commune', cpVille2, ch.cp2 && ch.commune2 ? [ch.cp2, ch.commune2] : [], ctx),
         ...[ch.tel2, ch.courriel2].filter(Boolean).map((c) => ligneModifiable(c.label.replace(' (second responsable)', ''), lienContact(c.label, c.valeur), [c], ctx)),
       ]),
@@ -1437,7 +1472,7 @@ async function openDossier(row, origine = 2) {
     h('h2', { class: 'fr-h6' }, 'Coordonnées'),
     listeInfos([
       ligneModifiable('Représentant(s) légal(aux)', ind.representants, [ch.rep], ctx),
-      ligneModifiable('Adresse', ind.adresse, [ch.adr], ctx),
+      ligneModifiable('Adresse', ind.adresse, [ch.adr], ctx, boutonCarte(ind.adresse, ind.cpVille)),
       ligneModifiable('Code postal et commune', ind.cpVille, ch.cp && ch.commune ? [ch.cp, ch.commune] : [], ctx),
       ...[ch.tel, ch.courriel]
         .filter(Boolean)
@@ -4286,7 +4321,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261127g';
+const VERSION_APP = '20261202a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

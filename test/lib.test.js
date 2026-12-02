@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, carteUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -340,4 +340,25 @@ test('occupation : libre, presque plein, plein, dépassement', () => {
   assert.deepEqual(occupation(10, 10), { niveau: 'plein', libres: 0 });
   assert.deepEqual(occupation(12, 10), { niveau: 'depassement', libres: -2 });
   assert.equal(occupation(14, 16).niveau, 'presque'); // 87,5 %
+});
+
+test('carte : géocodage d\'une adresse puis lien cartes.gouv.fr', () => {
+  const u = new URL(banUrlPoint('12 rue des Lilas', '81370 SAINT-SULPICE-LA-POINTE'));
+  assert.equal(u.origin + u.pathname, 'https://data.geopf.fr/geocodage/search/');
+  assert.equal(u.searchParams.get('q'), '12 rue des Lilas 81370 SAINT-SULPICE-LA-POINTE');
+  assert.equal(u.searchParams.get('limit'), '1');
+  assert.equal(new URL(banUrlPoint('  ', null)).searchParams.get('q'), '');
+
+  const rue = parseBanPoint({ features: [{ geometry: { coordinates: [1.69, 43.77] }, properties: { type: 'housenumber' } }] });
+  assert.deepEqual(rue, { lon: 1.69, lat: 43.77, precis: true });
+  assert.equal(parseBanPoint({ features: [{ geometry: { coordinates: [1.69, 43.77] }, properties: { type: 'municipality' } }] }).precis, false);
+  assert.equal(parseBanPoint({ features: [] }), null);
+  assert.equal(parseBanPoint({ features: [{ geometry: { coordinates: ['x', 1] } }] }), null);
+  assert.equal(parseBanPoint(null), null);
+
+  const l = new URL(carteUrl(rue));
+  assert.equal(l.origin + l.pathname, 'https://cartes.gouv.fr/explorer-les-cartes/');
+  assert.equal(l.searchParams.get('c'), '1.69,43.77');
+  assert.equal(l.searchParams.get('z'), '17');
+  assert.equal(new URL(carteUrl({ lon: 1, lat: 2, precis: false })).searchParams.get('z'), '13');
 });

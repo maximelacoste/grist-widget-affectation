@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Fiche élève, « Coordonnées » : bouton carte (icône repère) à côté de l'adresse de chaque responsable. Au clic, l'adresse est géocodée (Géoplateforme, sans clé) puis cartes.gouv.fr s'ouvre dans un nouvel onglet, centré sur le domicile. Rien n'est mémorisé. `CARTE_ADRESSE = false` dans `src/app.js` pour le retirer.
 - Fiche élève : la ligne « Parents séparés : Non » n'apparaît plus en consultation ; la case reste accessible par « Modifier ».
 - Fiche élève : le téléphone et le courriel du second responsable sont dans son bloc, affiché seulement si « deux adresses » est cochée.
 - Création d'un élève : case « Les parents ont deux adresses différentes » ouvrant le bloc « Second responsable » (représentant, adresse, code postal, commune, téléphone, courriel). Le champ des représentants légaux tient sur une ligne. `Decision_manuelle` (fusion des doublons) n'est plus proposée.

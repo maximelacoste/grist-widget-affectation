@@ -51,6 +51,8 @@ Le widget charge `Individus` dans le navigateur de l'utilisateur pour chercher (
 
 **Une exception : les suggestions d'adresse.** Pendant la saisie dans le champ adresse (création d'une fiche, ou modification de l'adresse dans le dossier), le texte tapé (4 caractères au moins, après une pause de frappe) est envoyé à la Base Adresse Nationale (service de géocodage de la Géoplateforme de l'IGN, `data.geopf.fr`) : service public, sans clé ni cookie, sans l'identité de l'élève ni le reste de la fiche, mais l'adresse partielle d'un représentant légal circule. Le champ porte une mention qui le dit. Pour désactiver cette fonction, mettre `ADRESSE_SUGGESTIONS = false` dans `src/app.js` ; la saisie libre fonctionne alors seule, comme elle le fait aussi si le service est indisponible.
 
+**Seconde exception : le bouton carte** (icône repère à côté de l'adresse du dossier). Au clic seulement, l'adresse complète du responsable (adresse, code postal, commune) est envoyée au même service de géocodage pour obtenir sa position, sans l'identité de l'élève ; l'onglet qui s'ouvre sur cartes.gouv.fr ne reçoit que des coordonnées. Rien n'est mémorisé. Pour le retirer : `CARTE_ADRESSE = false` dans `src/app.js`.
+
 ## Accessibilité
 
 Composants DSFR, libellés associés à chaque champ, erreurs reliées par `aria-describedby`, zones `status`/`alert`, focus déplacé à chaque changement d'étape. Un audit RGAA complet reste à faire.

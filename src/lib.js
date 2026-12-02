@@ -202,6 +202,25 @@ export function parseBan(json) {
     .map((p) => ({ label: p.label || `${p.name} ${p.postcode} ${p.city}`, adresse: p.name, cp: String(p.postcode), commune: p.city }));
 }
 
+/** URL de géocodage d'une adresse complète, un seul résultat (bouton « voir sur la carte » du dossier). */
+export function banUrlPoint(adresse, cpVille) {
+  const q = [adresse, cpVille].map((x) => String(x ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ').slice(0, 200);
+  return `${BAN_URL}?${new URLSearchParams({ q, limit: '1' })}`;
+}
+
+/** Réponse GeoJSON de la BAN -> `{ lon, lat, precis }` (precis : numéro ou rue trouvés, pas seulement la commune), ou null. */
+export function parseBanPoint(json) {
+  const f = Array.isArray(json?.features) ? json.features[0] : null;
+  const c = f?.geometry?.coordinates;
+  if (!Array.isArray(c) || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) return null;
+  return { lon: c[0], lat: c[1], precis: f.properties?.type !== 'municipality' };
+}
+
+/** Lien cartes.gouv.fr (Explorer les cartes) centré sur un point : `c` = longitude,latitude ; `z` = zoom. */
+export function carteUrl({ lon, lat, precis = true }) {
+  return `https://cartes.gouv.fr/explorer-les-cartes/?${new URLSearchParams({ c: `${lon},${lat}`, z: precis ? '17' : '13', permalink: 'yes' })}`;
+}
+
 /**
  * Niveaux proposés pour un type d'établissement. `parType` associe un type (ex. « CLG ») à la liste de
  * ses niveaux ; l'ordre de `tous` (celui des choix de la colonne Grist) est conservé. Un type absent de
