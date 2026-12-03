@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203e';
-import { attachSuggest } from './suggest.js?v=20261203e';
-import { creerCarte } from './carte.js?v=20261203e';
-import { initAccessibilite } from './accessibilite.js?v=20261203e';
-import { activerCalendriers } from './calendrier.js?v=20261203e';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203f';
+import { attachSuggest } from './suggest.js?v=20261203f';
+import { creerCarte } from './carte.js?v=20261203f';
+import { initAccessibilite } from './accessibilite.js?v=20261203f';
+import { activerCalendriers } from './calendrier.js?v=20261203f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -4424,10 +4424,10 @@ async function openErsAccueil({ focus = true } = {}) {
     h('h2', { class: 'fr-h5' }, 'Mes établissements'),
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
     tableau,
-    h('h2', { class: 'fr-h5 fr-mt-4w' }, 'Nouveaux élèves et élèves hors secteur'),
+    h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Nouveaux élèves et élèves hors secteur'),
     h('p', { class: 'fr-hint-text' }, "Élèves à saisir qui ne sont pas dans un dispositif de mon secteur (nouveaux élèves, ou déjà en ULIS ailleurs) : liste, recherche, ajout, et notification ULIS au 01/09."),
     h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves(retourAccueil) }, 'Nouveaux élèves et élèves hors secteur'),
-    h('h2', { class: 'fr-h5 fr-mt-4w' }, 'Mon accusé'),
+    h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Mon accusé'),
     h('p', { class: 'fr-hint-text' }, `Récapitulatif de mes vœux (PDF et Excel) pour la rentrée ${anneeCible()}, envoyé à ${state.ers.email}.`),
     h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-accuse', title: 'Demander l\'envoi du récapitulatif de mes vœux par mail', onclick: demanderAccuse }, 'Recevoir mon accusé'),
   );
@@ -4637,7 +4637,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261203e';
+const VERSION_APP = '20261203f';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
