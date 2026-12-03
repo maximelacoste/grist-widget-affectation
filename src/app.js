@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203c';
-import { attachSuggest } from './suggest.js?v=20261203c';
-import { creerCarte } from './carte.js?v=20261203c';
-import { initAccessibilite } from './accessibilite.js?v=20261203c';
-import { activerCalendriers } from './calendrier.js?v=20261203c';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203d';
+import { attachSuggest } from './suggest.js?v=20261203d';
+import { creerCarte } from './carte.js?v=20261203d';
+import { initAccessibilite } from './accessibilite.js?v=20261203d';
+import { activerCalendriers } from './calendrier.js?v=20261203d';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -1039,6 +1039,20 @@ async function etablissementsUlisPositionnes() {
 
 const kmFr = (km) => `${km.toFixed(1).replace('.', ',')} km`;
 
+/** Repère de carte d'un établissement : couleur de la pastille d'occupation, infobulle avec l'effectif. */
+const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--depassement' };
+function reperesEtabs(liste) {
+  return liste.map((e) => ({
+    id: e.id,
+    label: e.label,
+    lat: e.lat,
+    lon: e.lon,
+    rang: '',
+    classe: NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || '',
+    titre: `${e.label} : ${e.presents}${e.places !== null ? ` / ${e.places}` : ''} élève${e.presents > 1 ? 's' : ''}`,
+  }));
+}
+
 async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
   const corps = h('div', { class: 'carte-corps' }, h('p', { role: 'status' }, "Recherche de l'adresse et des établissements…"));
   const dlg = ouvrirModale({ titre: 'Établissements ULIS autour de cette adresse', icone: 'fr-icon-road-map-line', corps, actions: [{ id: 'carte-fermer', libelle: 'Fermer' }], focus: 'carte-fermer', classe: 'modale-carte' });
@@ -1112,19 +1126,19 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
       ].filter(Boolean);
       resume.textContent = morceaux.join(' ');
       liste.replaceChildren(
-        ...proches.map((e, i) => {
+        ...proches.map((e) => {
           const tr = trajets.get(cle(e));
           const detail = [e.type, tr ? `${dureeTexte(tr.min)} ${mode === 'car' ? 'en voiture' : 'à pied'} (${kmFr(tr.km)})` : ''].filter(Boolean).join(' · ');
           return h(
             'li',
             {},
-            h('button', { type: 'button', class: 'fr-link fr-text--sm', 'data-id': e.id, 'aria-current': 'false', onclick: () => choisir(e.id) }, `${i + 1}. ${e.label}`),
+            h('button', { type: 'button', class: 'fr-link fr-text--sm', 'data-id': e.id, 'aria-current': 'false', onclick: () => choisir(e.id) }, e.label),
             h('span', { class: 'fr-hint-text carte-detail' }, detail),
             badgeOccupation(e.presents, e.places),
           );
         }),
       );
-      if (ajuster) carte.definirPoints(domicile, proches, { depart: depart !== domicile ? depart : null, garderVue: vueLibre });
+      if (ajuster) carte.definirPoints(domicile, reperesEtabs(proches), { depart: depart !== domicile ? depart : null, garderVue: vueLibre });
     };
 
     /** Temps de trajet des plus proches, un par un (5 requêtes par seconde au plus) ; un échec n'arrête pas les autres. */
@@ -1167,7 +1181,7 @@ async function ouvrirCarteEtabs(adresse, cpVille, niveau) {
       resume,
       h('div', { class: 'carte-actions' }, btnCentre, btnDomicile),
       h('div', { class: 'carte-mise-en-page' }, carte.el, liste),
-      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. Déplacez la carte puis « Rechercher autour du centre » pour chercher ailleurs (◎ : point choisi). Temps de trajet estimés par la Géoplateforme (IGN), hors circulation. Fond de carte : Géoplateforme (IGN)."),
+      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. Repères aux couleurs des pastilles d'occupation : vert, places libres ; jaune, presque plein ; orange, plein ; rouge, dépassement ; bleu, capacité inconnue. Déplacez la carte puis « Rechercher autour du centre » pour chercher ailleurs (◎ : point choisi). Temps de trajet estimés par la Géoplateforme (IGN), hors circulation. Fond de carte : Géoplateforme (IGN)."),
     );
     changer();
   } catch (e) {
@@ -3593,9 +3607,7 @@ function rendreSecteur() {
       champ.setSelectionRange(champ.value.length, champ.value.length);
     },
   });
-  // Carte des dispositifs : un repère par établissement affiché dans le tableau (même numéro), couleur selon l'occupation.
-  const NIV_CLASSE = { libre: 'carte-repere--libre', presque: 'carte-repere--presque', plein: 'carte-repere--plein', depassement: 'carte-repere--depassement' };
-  const placesLib = (e) => `${e.presents}${e.places !== null ? ` / ${e.places}` : ''}`;
+  // Carte des dispositifs : un repère par établissement affiché, couleur selon l'occupation (comme les pastilles).
   const surCarte = sc.carte ? liste.map((e, i) => ({ e, rang: i + 1 })).filter(({ e }) => e.lat !== null && e.lon !== null) : [];
   // Fiche de l'établissement choisi, posée sur la carte (la liste complète est dans « Tous les dispositifs »)
   const panneau = h('div', { class: 'carte-panneau', role: 'status' });
@@ -3607,7 +3619,7 @@ function rendreSecteur() {
     panneau.replaceChildren(
       h('p', { class: 'fr-text--bold fr-mb-1v' }, e.label),
       h('p', { class: 'fr-text--sm fr-mb-1v' }, [e.type, e.commune].filter(Boolean).join(' · ')),
-      h('p', { class: 'fr-text--sm fr-mb-1v' }, `${placesLib(e)} élève${e.presents > 1 ? 's' : ''}${e.places !== null ? ' / places' : ''} `, bo || ''),
+      h('p', { class: 'fr-text--sm fr-mb-1v' }, `${e.presents} élève${e.presents > 1 ? 's' : ''}${e.places !== null ? ` pour ${e.places} place${e.places > 1 ? 's' : ''}` : ''} `, bo || ''),
       aErs && e.ers ? h('p', { class: 'fr-text--sm fr-mb-1v' }, `ERS : secteur ${e.ers}${e.ersh ? ` (${e.ersh})` : ''}`) : h('span'),
       h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-mt-1v', title: 'Ouvrir le dispositif de cet établissement', onclick: () => openDispositif(e.id, retourSecteur()) }, 'Ouvrir le dispositif'),
     );
@@ -3734,7 +3746,7 @@ function rendreSecteur() {
     sc.idsCarte = ids;
     sc.carteObj.definirPoints(
       null,
-      surCarte.map(({ e, rang }) => ({ id: e.id, label: e.label, lat: e.lat, lon: e.lon, rang: '', classe: (NIV_CLASSE[(occupation(e.presents, e.places, SEUIL_PRESQUE_PLEIN) || {}).niveau] || ''), titre: `${rang}. ${e.label} : ${placesLib(e)} élève${e.presents > 1 ? 's' : ''}` })),
+      reperesEtabs(surCarte.map(({ e }) => e)),
       { garderVue, depart: sc.lieu ? { lat: sc.lieu.lat, lon: sc.lieu.lon, titre: `Adresse recherchée : ${sc.lieu.label}` } : null },
     );
     remplirPanneau();
@@ -4620,7 +4632,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261203c';
+const VERSION_APP = '20261203d';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

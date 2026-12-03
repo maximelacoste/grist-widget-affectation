@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Fiche élève, carte des établissements autour de l'adresse : les repères prennent les couleurs des pastilles d'occupation (vert, jaune, orange, rouge, bleu si capacité inconnue) à la place des numéros ; un clic sur un repère met l'établissement en évidence dans la liste.
 - Cartes : le glisser écoute le document pendant le déplacement, en plus de la capture du pointeur (déplacement plus robuste selon les navigateurs).
 - Cartes : le double clic rapproche autour du point cliqué (Maj + double clic éloigne), et la molette zoome et dézoome autour du curseur.
 - Demande à la Division scolaire : quand l'élève n'a pas de scolarité en cours (aucune, date d'effet manquante ou dans le futur), le message affiche la raison calculée par la formule `Manque` de `Envoi_ANESH` au lieu de la liste des champs vides.
