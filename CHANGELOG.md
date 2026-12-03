@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Cartes : le glisser écoute le document pendant le déplacement, en plus de la capture du pointeur (déplacement plus robuste selon les navigateurs).
 - Cartes : le double clic rapproche autour du point cliqué (Maj + double clic éloigne), et la molette zoome et dézoome autour du curseur.
 - Demande à la Division scolaire : quand l'élève n'a pas de scolarité en cours (aucune, date d'effet manquante ou dans le futur), le message affiche la raison calculée par la formule `Manque` de `Envoi_ANESH` au lieu de la liste des champs vides.
 - Page d'un dispositif : dans la liste des élèves, l'interrupteur « Liste d'attente » devient une simple case à cocher (le titre de la colonne suffit ; le libellé complet reste lu par les lecteurs d'écran). Même confirmation avant écriture.

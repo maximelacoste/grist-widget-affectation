@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261203b';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261203c';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -142,19 +142,18 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
   );
 
   // Déplacement : la scène suit le pointeur, les tuiles sont recalculées au relâchement.
+  // Les événements sont écoutés sur le document pendant le glisser (en plus de la capture du pointeur) : le déplacement continue
+  // même si le navigateur ne retient pas la capture ou si le pointeur sort de la carte.
   let prise = null;
-  racine.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('button') || ev.button > 0) return;
-    prise = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
-    racine.setPointerCapture(ev.pointerId);
-    racine.classList.add('carte--deplace');
-  });
-  racine.addEventListener('pointermove', (ev) => {
+  const bouge = (ev) => {
     if (!prise || ev.pointerId !== prise.id) return;
     scene.style.transform = `translate3d(${ev.clientX - prise.x}px,${ev.clientY - prise.y}px,0)`;
-  });
+  };
   const fin = (ev) => {
     if (!prise || ev.pointerId !== prise.id) return;
+    document.removeEventListener('pointermove', bouge);
+    document.removeEventListener('pointerup', fin);
+    document.removeEventListener('pointercancel', fin);
     const dx = ev.clientX - prise.x;
     const dy = ev.clientY - prise.y;
     cx -= dx;
@@ -164,8 +163,19 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
     rendre();
     if (Math.abs(dx) + Math.abs(dy) > 3) onDeplace?.();
   };
-  racine.addEventListener('pointerup', fin);
-  racine.addEventListener('pointercancel', fin);
+  racine.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button') || ev.button > 0) return; // un glisser resté en suspens est simplement remplacé
+    prise = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    try {
+      racine.setPointerCapture(ev.pointerId);
+    } catch {
+      /* capture indisponible : les écouteurs du document prennent le relais */
+    }
+    racine.classList.add('carte--deplace');
+    document.addEventListener('pointermove', bouge);
+    document.addEventListener('pointerup', fin);
+    document.addEventListener('pointercancel', fin);
+  });
   racine.addEventListener('keydown', (ev) => {
     if (ev.target !== racine) return;
     const pas = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[ev.key];
