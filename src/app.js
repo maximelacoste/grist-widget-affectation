@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203d';
-import { attachSuggest } from './suggest.js?v=20261203d';
-import { creerCarte } from './carte.js?v=20261203d';
-import { initAccessibilite } from './accessibilite.js?v=20261203d';
-import { activerCalendriers } from './calendrier.js?v=20261203d';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203e';
+import { attachSuggest } from './suggest.js?v=20261203e';
+import { creerCarte } from './carte.js?v=20261203e';
+import { initAccessibilite } from './accessibilite.js?v=20261203e';
+import { activerCalendriers } from './calendrier.js?v=20261203e';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -1605,6 +1605,11 @@ async function supprimerNote(ctx, n) {
 }
 
 async function openDossier(row, origine = 2) {
+  // Espace ERS : pas d'accès au dossier de l'élève (coordonnées, notifications, historique). Verrou central, quel que soit le bouton d'origine.
+  if (state.ers) {
+    notify('info', "Le dossier de l'élève n'est pas accessible depuis l'espace ERS : seuls les vœux se saisissent ici.");
+    return;
+  }
   if (state.edition) return gardeSortie(() => openDossier(row, origine));
   clearNotice();
   const box = $('#dossier');
@@ -3930,7 +3935,7 @@ function fabriqueLigneVoeux(ctx) {
       'tr',
       { class: [e.gere ? '' : 'ligne-grisee', e.niveau ? (sortantDe(e.niveau) ? 'ligne-sortant' : 'ligne-restant') : ''].filter(Boolean).join(' ') || null },
       h('td', {},
-        ctx.ajout ? nom : h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir le dossier de cet élève', onclick: () => openDossier(e.row, 'voeux') }, nom),
+        ctx.ajout || state.ers ? nom : h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir le dossier de cet élève', onclick: () => openDossier(e.row, 'voeux') }, nom),
         e.ajoute ? [h('br'), h('span', { class: 'fr-badge fr-badge--new fr-badge--sm fr-badge--no-icon', title: e.origine ? 'Élève actuellement dans un autre dispositif ULIS, appelé dans un nouvel établissement' : "Élève pas encore affecté en ULIS, ajouté à la saisie" }, e.origine ? `Vient de : ${state.etabLabel.get(e.origine) || `#${e.origine}`}` : 'Pas encore affecté en ULIS'), ' ', e.enregistre ? (e.gere && !lectureSeule() ? h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu(e) }, 'Supprimer le vœu') : null) : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm', title: "Retirer cet élève de la saisie (rien n'est enregistré)", onclick: () => ctx.retirer(e) }, 'Retirer')] : null,
         e.ex ? [h('br'), h('span', { class: 'fr-badge fr-badge--success fr-badge--sm fr-badge--no-icon', title: 'Un vœu est déjà enregistré pour cette rentrée' }, e.ex.statut || 'Enregistré')] : null),
       aNotif ? h('td', {}, notif) : null,
@@ -4632,7 +4637,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261203d';
+const VERSION_APP = '20261203e';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

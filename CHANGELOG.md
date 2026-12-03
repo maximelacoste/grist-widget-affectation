@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Espace ERS : plus d'accès au dossier de l'élève. Dans les vœux d'un établissement, les noms ne sont plus des liens, et un verrou central dans l'ouverture du dossier refuse l'accès (avec un message) quel que soit le bouton d'origine. L'ERS arrive toujours directement sur sa page (ses établissements), saisit les vœux dans un établissement, revient à la liste et y demande son accusé récapitulatif.
 - Fiche élève, carte des établissements autour de l'adresse : les repères prennent les couleurs des pastilles d'occupation (vert, jaune, orange, rouge, bleu si capacité inconnue) à la place des numéros ; un clic sur un repère met l'établissement en évidence dans la liste.
 - Cartes : le glisser écoute le document pendant le déplacement, en plus de la capture du pointeur (déplacement plus robuste selon les navigateurs).
 - Cartes : le double clic rapproche autour du point cliqué (Maj + double clic éloigne), et la molette zoome et dézoome autour du curseur.
