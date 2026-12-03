@@ -2431,6 +2431,9 @@ async function etatEnvoi(eleveId) {
     envoyeUai: t.Envoye_uai ? String(cellText(t.Envoye_uai[i]) ?? '').trim().toUpperCase() : '',
     etabUai: t.Etab_UAI ? String(cellText(t.Etab_UAI[i]) ?? '').trim().toUpperCase() : '',
     pret: Boolean(t.Pret && t.Pret[i]),
+    // Sans scolarité en cours (aucune, date d'effet manquante ou dans le futur), tous les champs dérivés sont vides : on
+    // affiche alors la raison calculée par la formule Manque de Grist plutôt qu'une liste de champs qui n'aide pas.
+    raison: t.Scolarite_en_cours && !t.Scolarite_en_cours[i] && t.Manque ? String(cellText(t.Manque[i]) ?? '').trim() : '',
     manque: Object.entries(CHAMPS_ENVOI).filter(([c]) => t[c] && vide(c)).map(([, l]) => l),
   };
 }
@@ -2523,7 +2526,7 @@ async function demanderEnvoiDS(eleveId, etabId) {
   viderCache();
   etat = await etatEnvoi(eleveId); // les formules (Pret…) sont recalculées après l'écriture
   if (!etat || !etat.id) return { statut: 'absente', manque: [] };
-  if (!etat.pret) return { statut: 'incomplete', manque: etat.manque };
+  if (!etat.pret) return { statut: 'incomplete', manque: etat.manque, raison: etat.raison };
   const dest = await resoudreDestinataires(etabId);
   if (!dest.dest) return { statut: 'sans_dest', manque: dest.problemes };
   // Dest_email / Cc_email : écrits seulement si ce sont des colonnes de données ; si ce sont des formules (adresses calculées
@@ -2792,7 +2795,9 @@ async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {})
       en_attente: ['info', 'Une demande était déjà en attente : rien de plus à faire.'],
       envoyee: ['warning', 'Une demande a déjà été envoyée pour cet élève et cet établissement : elle n\'a pas été renvoyée.'],
       absente: ['warning', `La table ${T_ENVOI} est introuvable : la demande n'a pas été enregistrée.`],
-      incomplete: ['warning', `Demande non envoyée : il manque ${r.manque.join(', ')}. Complétez le dossier puis recochez la case.`],
+      incomplete: ['warning', r.raison
+        ? `Demande non envoyée : ${r.raison}. Corrigez la scolarité puis recochez la case.`
+        : `Demande non envoyée : il manque ${r.manque.join(', ')}. Complétez le dossier puis recochez la case.`],
     }[r.statut];
     notify(msg[0], `${base} ${msg[1]}`.trim());
   } catch (err) {
