@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261203a';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261203b';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -94,15 +94,52 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
     rendre();
   }
 
-  function zoomer(delta) {
+  /** Change le zoom ; (px, py), position dans la carte en pixels, reste fixe à l'écran (centre de la carte par défaut). */
+  function zoomer(delta, px, py) {
     const nz = Math.min(Z_MAX, Math.max(Z_MIN, z + delta));
     if (nz === z) return;
+    const { w, h } = taille();
+    const dx = px === undefined ? 0 : px - w / 2;
+    const dy = py === undefined ? 0 : py - h / 2;
     const f = 2 ** (nz - z);
-    cx *= f;
-    cy *= f;
+    cx = (cx + dx) * f - dx;
+    cy = (cy + dy) * f - dy;
     z = nz;
     rendre();
+    if (dx || dy) onDeplace?.(); // le centre a bougé : la recherche « autour du centre » n'est plus à jour
   }
+
+  const positionDans = (ev) => {
+    const r = racine.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  };
+
+  // Double clic : rapproche autour du point cliqué (Maj + double clic : éloigne). Les boutons et repères gardent leur clic.
+  racine.addEventListener('dblclick', (ev) => {
+    if (ev.target.closest('button')) return;
+    ev.preventDefault();
+    zoomer(ev.shiftKey ? -1 : 1, ...positionDans(ev));
+  });
+
+  // Molette : un cran = un niveau de zoom autour du curseur (cumul et temps mort pour les pavés tactiles, qui envoient beaucoup d'événements).
+  let cumul = 0;
+  let dernier = 0;
+  racine.addEventListener(
+    'wheel',
+    (ev) => {
+      if (ev.ctrlKey) return; // pincement du navigateur : on ne touche pas
+      ev.preventDefault();
+      const d = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 100 : 1);
+      const t = ev.timeStamp;
+      if (t - dernier > 300) cumul = 0;
+      cumul += d;
+      if (Math.abs(cumul) < 40 || t - dernier < 150) return;
+      zoomer(cumul < 0 ? 1 : -1, ...positionDans(ev));
+      cumul = 0;
+      dernier = t;
+    },
+    { passive: false },
+  );
 
   // Déplacement : la scène suit le pointeur, les tuiles sont recalculées au relâchement.
   let prise = null;
