@@ -1,8 +1,8 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261202p';
-import { attachSuggest } from './suggest.js?v=20261202p';
-import { creerCarte } from './carte.js?v=20261202p';
-import { initAccessibilite } from './accessibilite.js?v=20261202p';
-import { activerCalendriers } from './calendrier.js?v=20261202p';
+import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203a';
+import { attachSuggest } from './suggest.js?v=20261203a';
+import { creerCarte } from './carte.js?v=20261203a';
+import { initAccessibilite } from './accessibilite.js?v=20261203a';
+import { activerCalendriers } from './calendrier.js?v=20261203a';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
 
 activerCalendriers(); // clic n'importe où dans un champ date : calendrier intégré (showPicker est refusé dans l'iframe Grist)
@@ -3208,24 +3208,20 @@ function ajouterAuDispositif(row) {
 
 /** Case « liste d'attente » d'un élève de la liste (le titre de la colonne suffit à l'œil) : demande confirmation, puis écrit dans sa ligne d'affectation en cours. */
 function basculeAttenteEleve(e) {
-  const id = `attente-${e.ligneId}`;
-  const titre = e.attente ? "Retirer cet élève de la liste d'attente (il redevient présent)" : "Mettre cet élève en liste d'attente (il ne compte plus parmi les présents)";
-  return h(
-    'div',
-    { class: 'fr-checkbox-group fr-checkbox-group--sm' },
-    h('input', {
-      type: 'checkbox',
-      id,
-      checked: e.attente,
-      disabled: lectureSeule(),
-      onchange: (ev) => {
-        const vers = ev.target.checked;
-        ev.target.checked = !vers; // l'état ne change qu'après confirmation et écriture
-        demanderBasculeAttente(e, vers);
-      },
-    }),
-    h('label', { class: 'fr-label', for: id, title: titre }, h('span', { class: 'fr-sr-only' }, `Liste d'attente pour ${e.nom} ${e.prenom}`)),
-  );
+  return h('input', {
+    type: 'checkbox',
+    class: 'case-attente',
+    id: `attente-${e.ligneId}`,
+    checked: e.attente,
+    disabled: lectureSeule(),
+    'aria-label': `Liste d'attente pour ${e.nom} ${e.prenom}`,
+    title: e.attente ? "Retirer cet élève de la liste d'attente (il redevient présent)" : "Mettre cet élève en liste d'attente (il ne compte plus parmi les présents)",
+    onchange: (ev) => {
+      const vers = ev.target.checked;
+      ev.target.checked = !vers; // l'état ne change qu'après confirmation et écriture
+      demanderBasculeAttente(e, vers);
+    },
+  });
 }
 
 function demanderBasculeAttente(e, vers) {
@@ -4624,7 +4620,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261202p';
+const VERSION_APP = '20261203a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
