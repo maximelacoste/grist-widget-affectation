@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : mise en page simplifiée. Plus de barre colorée ni de badges « Restant » / « Sortant » : seuls restent « À saisir » (orange) et « Saisi » (vert), et la mention discrète « Quitte l'établissement » pour les CM2 et les 3e.
 - Vœux : « Sortant » passe en violet (badge et barre) pour se distinguer de l'orange « À saisir » ; « Restant » reste bleu et « Saisi » vert.
 - Vœux : badge orange « À saisir » sous le nom d'un élève sans vœu enregistré (vert « Saisi » une fois enregistré).
 - Vœux : « Restant » passe du vert au bleu (badge et barre de la ligne) pour ne plus se confondre avec le badge vert « Saisi » d'un vœu enregistré ; « Sortant » reste orange.

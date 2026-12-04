@@ -4013,14 +4013,14 @@ function fabriqueLigneVoeux(ctx) {
     alerte.hidden = !alerteMaintien3e(e.niveau, situationDe(e.cur));
     return h(
       'tr',
-      { class: [e.gere ? '' : 'ligne-grisee', e.niveau ? (sortantDe(e.niveau) ? 'ligne-sortant' : 'ligne-restant') : ''].filter(Boolean).join(' ') || null },
+      { class: e.gere ? null : 'ligne-grisee' },
       h('td', {},
         ctx.ajout || state.ers ? nom : h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir le dossier de cet élève', onclick: () => openDossier(e.row, 'voeux') }, nom),
         e.ajoute ? [h('br'), h('span', { class: 'fr-badge fr-badge--new fr-badge--sm fr-badge--no-icon', title: e.origine ? 'Élève actuellement dans un autre dispositif ULIS, appelé dans un nouvel établissement' : "Élève pas encore affecté en ULIS, ajouté à la saisie" }, e.origine ? `Vient de : ${state.etabLabel.get(e.origine) || `#${e.origine}`}` : 'Pas encore affecté en ULIS'), ' ', e.enregistre ? (e.gere && !lectureSeule() ? h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu(e) }, 'Supprimer le vœu') : null) : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm', title: "Retirer cet élève de la saisie (rien n'est enregistré)", onclick: () => ctx.retirer(e) }, 'Retirer')] : null,
         e.ex ? [h('br'), h('span', { class: 'fr-badge fr-badge--success fr-badge--sm fr-badge--no-icon', title: 'Un vœu est déjà enregistré pour cette rentrée' }, e.ex.statut || 'Enregistré')]
           : e.gere && !e.ajoute ? [h('br'), h('span', { class: 'fr-badge fr-badge--warning fr-badge--sm fr-badge--no-icon', title: "Aucun vœu enregistré pour cette rentrée : à saisir puis à valider en bas de la liste" }, 'À saisir')] : null),
       aNotif ? h('td', {}, notif) : null,
-      h('td', {}, e.niveau || '—', e.niveau ? [h('br'), sortantDe(e.niveau) ? h('span', { class: 'fr-badge fr-badge--purple-glycine fr-badge--sm fr-badge--no-icon', title: `Élève en ${sortantDe(e.niveau)} : il quitte son établissement à la rentrée` }, `Sortant (${sortantDe(e.niveau)})`) : h('span', { class: 'fr-badge fr-badge--blue-ecume fr-badge--sm fr-badge--no-icon', title: 'Élève qui peut rester dans son établissement à la rentrée' }, 'Restant')] : null),
+      h('td', {}, e.niveau || '—', e.niveau && sortantDe(e.niveau) ? [h('br'), h('span', { class: 'fr-text--sm fr-hint-text', title: `Élève en ${sortantDe(e.niveau)} : il quitte son établissement à la rentrée` }, 'Quitte l\'établissement')] : null),
       h('td', {}, mouvement, niv, alerte),
       ctx.ajout ? null : h('td', {}, orient),
       h('td', {}, v1, texteReste, ctx.ajout ? null : h('span', { class: 'fr-text--sm', id: `${pre}-v1-vide` }, e.cur.orient === 'sort' ? '—' : '')),
@@ -4756,7 +4756,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204x';
+const VERSION_APP = '20261204y';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
