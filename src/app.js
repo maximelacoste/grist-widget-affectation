@@ -4070,7 +4070,9 @@ async function openVoeuxEtab(etabId, retour) {
   clearNotice();
   if (state.ers && state.ers.data) {
     const e = state.ers.data.etabs.find((x) => x.id === etabId);
-    if (!e || !state.ers.codes.has(e.ers)) {
+    // autorisé : un établissement de mes secteurs, ou un établissement hors secteur où j'ai des élèves (liste « hors de mes secteurs »)
+    const horsSecteurOk = (state.ers.data.hors || []).some((x) => x.id === etabId);
+    if (!e || (!state.ers.codes.has(e.ers) && !horsSecteurOk)) {
       notify('error', "Cet établissement n'est pas dans votre secteur.");
       return;
     }
@@ -4825,7 +4827,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zd';
+const VERSION_APP = '20261204ze';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
