@@ -235,10 +235,11 @@ function goto(step, { focus = true } = {}) {
 /* Chargement des données et des métadonnées Grist                     */
 /* ------------------------------------------------------------------ */
 async function loadMeta() {
-  const [tables, cols] = await Promise.all([
-    grist.docApi.fetchTable('_grist_Tables'),
-    grist.docApi.fetchTable('_grist_Tables_column'),
-  ]);
+  const lireMeta = (tid) =>
+    grist.docApi.fetchTable(tid).catch((err) => {
+      throw new Error(`table ${tid} : ${err && err.message ? err.message : err}`);
+    });
+  const [tables, cols] = await Promise.all([lireMeta('_grist_Tables'), lireMeta('_grist_Tables_column')]);
   const tableIdById = new Map(tables.id.map((id, i) => [id, tables.tableId[i]]));
   const colById = new Map();
   cols.id.forEach((id, i) => {
@@ -4656,7 +4657,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204f';
+const VERSION_APP = '20261204g';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
