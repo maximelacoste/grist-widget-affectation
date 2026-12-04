@@ -2214,7 +2214,9 @@ function select(id, label, options, value, { hint = '' } = {}) {
  * on tape des mots (sans accents, dans le désordre), on choisit à la souris ou au clavier
  * (flèches, Entrée, Échap). La valeur choisie est portée par `input.dataset.value`.
  */
-function combobox({ id, label, options, value, hint = '', placeholder = 'Rechercher…', onChange = null, compact = false, disabled = false }) {
+function combobox({ id, label, options: optionsBrutes, value, hint = '', placeholder = 'Rechercher…', onChange = null, compact = false, disabled = false }) {
+  const options = typeof optionsBrutes === 'function' ? { find: (f) => optionsBrutes().find(f) } : optionsBrutes; // une fonction : liste recalculée à chaque usage
+  const liste = () => (typeof optionsBrutes === 'function' ? optionsBrutes() : optionsBrutes);
   const selected = options.find((o) => String(o.value) === String(value));
   const listId = `${id}-list`;
   const input = h('input', {
@@ -2260,7 +2262,7 @@ function combobox({ id, label, options, value, hint = '', placeholder = 'Recherc
     onChange?.(o.value);
   };
   const open = (query) => {
-    const { total, rows } = filterOptions(options, query);
+    const { total, rows } = filterOptions(liste(), query);
     shown = rows;
     list.replaceChildren(
       ...[
@@ -2303,13 +2305,29 @@ function combobox({ id, label, options, value, hint = '', placeholder = 'Recherc
     onChange?.('');
     open(input.value);
   });
-  input.addEventListener('focus', () => open(input.dataset.value ? '' : input.value));
+  // Au clic, le texte du choix précédent s'efface pour laisser place à la recherche ; si on ressort sans rien choisir ni taper, il revient.
+  let libelleAvant = '';
+  const viderPourRechercher = () => {
+    if (input.dataset.value && input.value) {
+      libelleAvant = input.value;
+      input.value = '';
+    }
+  };
+  input.addEventListener('focus', () => {
+    viderPourRechercher();
+    open(input.dataset.value ? '' : input.value);
+  });
   input.addEventListener('click', () => {
+    viderPourRechercher();
     if (!isOpen()) open(input.dataset.value ? '' : input.value);
   });
   input.addEventListener('blur', () => {
     close();
     if (!input.value.trim()) {
+      if (input.dataset.value && libelleAvant) {
+        input.value = libelleAvant; // rien choisi ni tapé : on garde le choix précédent
+        return;
+      }
       input.dataset.value = '';
       onChange?.('');
     }
@@ -2344,7 +2362,7 @@ function combobox({ id, label, options, value, hint = '', placeholder = 'Recherc
   );
   /** Change la valeur par programme (sans déclencher onChange). */
   racine.definirValeur = (v) => {
-    const o = options.find((x) => String(x.value) === String(v));
+    const o = liste().find((x) => String(x.value) === String(v));
     input.value = o ? o.label : '';
     input.dataset.value = o ? String(o.value) : '';
   };
@@ -3828,6 +3846,20 @@ const situationDe = (cur) => (cur.orient === 'sort' ? situationSortie() : cur.mo
 /** Niveau proposé : le niveau actuel en cas de maintien, le suivant en cas de passage ; vide (« à saisir ») si le niveau actuel est inconnu. */
 const niveauPour = (mouvement, niveau) => (!mouvement || !niveau ? '' : mouvement === 'maintien' ? niveau : niveauSuivant(niveau));
 
+/**
+ * Type d'établissement (ECO / CLG / LYC) où l'élève peut être orienté : celui du niveau n+1 choisi ; sans niveau choisi, celui de
+ * son niveau actuel, sauf en CM2 et en 3e (maintien ou passage encore inconnu : tous les types). '' = pas de restriction.
+ */
+function typeCibleVoeu(e) {
+  const cible = e.cur.niveau1 || (sortantDe(e.niveau) ? '' : e.niveau);
+  return typePourNiveau(cible, NIVEAUX_PAR_TYPE);
+}
+/** Établissements proposés pour le vœu d'un élève : seulement ceux du bon type (un type inconnu n'est jamais écarté). */
+const optionsVoeuPour = (e, options) => {
+  const type = typeCibleVoeu(e);
+  return type ? options.filter((o) => { const t = state.etabType.get(Number(o.value)) || ''; return !t || t === type; }) : options;
+};
+
 /** État de saisie d'un élève à partir de son vœu déjà enregistré (ou vide). */
 function etatDepuisVoeu(ex, etabId, niveau) {
   if (!ex) return { notifie: NOTIF_DEFAUT, mouvement: '', niveau1: '', orient: '', voeu1: 0, remarques: '' };
@@ -3920,7 +3952,7 @@ function fabriqueLigneVoeux(ctx) {
     const roSuite = ro || bloque;
     const niv = h('select', { class: 'fr-select', id: `${pre}-niv`, 'aria-label': `Niveau n+1 de ${nom}`, disabled: roSuite, hidden: !e.cur.mouvement && !e.cur.niveau1 }, [h('option', { value: '', selected: !e.cur.niveau1 }, 'À saisir'), ...state.niveaux.map((n) => h('option', { value: n, selected: n === e.cur.niveau1 }, n))]);
     const alerte = h('p', { class: 'fr-badge fr-badge--error fr-badge--sm fr-badge--no-icon', id: `${pre}-alerte`, title: "Un maintien en 3e n'est pas de droit : à examiner en commission", hidden: true }, 'Maintien en 3e : pas de droit');
-    const v1 = combobox({ id: `${pre}-v1`, label: `Vœu de ${nom}`, options: ctx.optionsEtab(), value: e.cur.voeu1 || '', placeholder: 'Aucun vœu', compact: true, disabled: roSuite, onChange: (v) => { e.cur.voeu1 = Number(v) || 0; rafraichir(); } });
+    const v1 = combobox({ id: `${pre}-v1`, label: `Vœu de ${nom}`, options: () => optionsVoeuPour(e, ctx.optionsEtab()), value: e.cur.voeu1 || '', placeholder: 'Aucun vœu', compact: true, disabled: roSuite, onChange: (v) => { e.cur.voeu1 = Number(v) || 0; rafraichir(); } });
     const texteReste = h('span', { class: 'fr-text--sm', id: `${pre}-v1-auto`, hidden: true }, state.etabLabel.get(ctx.etabId) || `#${ctx.etabId}`);
     const rafraichir = () => {
       niv.hidden = !e.cur.mouvement && !e.cur.niveau1;
@@ -4129,6 +4161,11 @@ function validerVoeux(eleves, { ajout }) {
   const sansNiveau = modifies.filter((e) => !nonNotifie(e) && (ajout || e.cur.mouvement || e.cur.orient === 'reste' || e.cur.orient === 'change') && e.cur.orient !== 'sort' && !e.cur.niveau1); // « reste » ou « change d'ULIS » exigent aussi maintien / passage et niveau
   if (sansNiveau.length) {
     notify('error', `Choisissez maintien ou passage, puis le niveau n+1 de : ${liste(sansNiveau)}.`);
+    return;
+  }
+  const mauvaisType = modifies.filter((e) => !nonNotifie(e) && e.cur.voeu1 > 0 && e.cur.orient !== 'reste' && e.cur.orient !== 'sort' && typeCibleVoeu(e) && state.etabType.get(Number(e.cur.voeu1)) && state.etabType.get(Number(e.cur.voeu1)) !== typeCibleVoeu(e));
+  if (mauvaisType.length) {
+    notify('error', `Le vœu ne correspond pas au niveau n+1 (${LIBELLE_TYPE[typeCibleVoeu(mauvaisType[0])] || 'autre type'} attendu pour ${nomDe(mauvaisType[0])}) : ${liste(mauvaisType)}. Choisissez un autre établissement.`);
     return;
   }
   const incoherents = modifies.filter((e) => !ajout && e.cur.orient === 'reste' && e.cur.mouvement === 'passage' && sortantDe(e.niveau)); // CM2 ou 3e : le passage quitte l'établissement
@@ -4695,7 +4732,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204q';
+const VERSION_APP = '20261204r';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

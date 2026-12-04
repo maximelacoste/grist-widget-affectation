@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : le menu des établissements ne propose que le bon type selon le niveau n+1 (écoles pour un élève d'élémentaire hors CM2, collèges pour un collégien hors 3e ; CM2 et 3e suivent le maintien ou le passage choisi) et la validation refuse un vœu d'un autre type.
+- Listes de choix : un clic dans le champ efface le choix affiché pour permettre la recherche ; sans nouveau choix, il revient en quittant le champ.
 - Listes de choix des tableaux (vœu vers un autre établissement) : la liste se fait défiler à la molette ou à la barre sans se refermer ; seul le défilement de la page la ferme.
 - Navigation (« Revenir à… ») : la barre reste visible en haut quand on fait défiler une longue page (vœux d'un établissement, listes).
 - Vœux : les messages de validation s'affichent juste au-dessus du bouton (visibles en bas de liste) ; le bouton n'est plus grisé : sans modification, il l'explique au lieu de ne rien faire.
