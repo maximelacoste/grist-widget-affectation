@@ -333,7 +333,10 @@ async function loadMeta() {
  */
 const CACHE_MS = 30000;
 const cache = new Map();
+const t0Chargement = Date.now();
 const durees = new Map(); // table -> secondes de lecture (diagnostic du temps de chargement, affiché en pied de page)
+/** Repère de temps (secondes écoulées depuis le démarrage) affiché en pied de page, préfixé « @ ». */
+const jalon = (nom) => durees.set(`@${nom}`, (Date.now() - t0Chargement) / 1000);
 function lireTable(tableId) {
   const hit = cache.get(tableId);
   if (hit && Date.now() - hit.ts < CACHE_MS) return hit.promise;
@@ -343,7 +346,7 @@ function lireTable(tableId) {
     throw new Error(`table ${tableId} : ${err && err.message ? err.message : err}`);
   });
   cache.set(tableId, { ts: Date.now(), promise });
-  promise.catch(() => cache.delete(tableId)); // un échec n'est pas mémorisé
+  promise.catch((err) => { if (!/access rules|Blocked/i.test(String(err && err.message))) cache.delete(tableId); }); // un échec transitoire n'est pas mémorisé ; un refus par règle d'accès l'est (évite de redemander la même table à chaque ligne)
   return promise;
 }
 const viderCache = () => cache.clear();
@@ -3472,6 +3475,7 @@ const T_ALERTES_ERS = 'Alertes_ERS'; // Eleve (Ref Individus), Ers_origine, Ers_
 
 async function chargerSecteur({ voeux = false, carte = false } = {}) {
   const [t, tScol, tInd] = await Promise.all([lireTable(state.etabTable), lireTable(T_SCOLARITE), lireTable(T_INDIVIDUS)]);
+  jalon('tables');
   // Vœux n+1 déjà saisis pour la rentrée visée : ensemble des élèves concernés (table `Voeux`, colonnes Eleve et Annee_cible).
   let avecVoeu = new Set();
   let prevusParEtab = new Map(); // vœux 1 enregistrés vers chaque établissement pour la rentrée (hors sorties) : élèves à prévoir dans les effectifs
@@ -3540,6 +3544,7 @@ async function chargerSecteur({ voeux = false, carte = false } = {}) {
       finProches,
     });
   }
+  jalon('calcul');
   return { etabs, avecVoeu, lignes, sansPosition: positions ? positions.sansPosition : 0, aSecteur: Boolean(t.Secteur_CDOEA || cdoeaCalc), aErs: Boolean(t.Secteur_ERS || ersCalc) };
 }
 
@@ -4474,6 +4479,7 @@ async function chargerAccesErs() {
 
 async function chargerErs() {
   const data = await chargerSecteur({ voeux: true });
+  jalon('secteur');
   const ts = await lireTable(T_SUIVIS_ERS).catch(() => null);
   const moi = state.ers.email.toLowerCase();
   const suivis = new Set();
@@ -4749,7 +4755,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204t';
+const VERSION_APP = '20261204u';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4834,10 +4840,13 @@ async function init() {
     [T_SCOLARITE, T_ACCES, T_ACCES_ERS, T_VOEUX, T_SUIVIS_ERS].forEach((t) => lireTable(t).catch(() => {}));
     progres(1, 'Lecture de la structure du document…');
     await loadMeta();
+    jalon('meta');
     progres(2, 'Lecture des élèves…');
     state.individus = toIndividus(await individus);
+    jalon('individus');
     progres(3, 'Reconnaissance de votre accès…');
     state.ers = await chargerAccesErs();
+    jalon('acces');
     progres(4, state.ers ? 'Lecture de vos établissements et de vos vœux…' : 'Préparation de l\'accueil…');
     // Ligne discrète en pied de page : comment l'accès a été reconnu (aide à diagnostiquer un affichage inattendu)
     const pied = document.getElementById('pied-info');

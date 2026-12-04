@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Pied de page : repères de temps cumulés (@meta, @individus, @acces, @tables, @calcul…) en plus des durées de lecture ; une table refusée par une règle d'accès n'est plus redemandée à chaque ligne (elle l'était à chaque établissement, ce qui pouvait ralentir le chargement d'un ERS).
 - Vœux : saisie de gauche à droite. L'orientation et le vœu restent bloqués tant que maintien / passage et le niveau n+1 ne sont pas choisis, les remarques tant que l'orientation (ou le vœu pour les nouveaux élèves) manque ; une infobulle dit quoi choisir d'abord.
 - Pied de page : durée de lecture de chaque table et durée totale du chargement, pour repérer ce qui ralentit le démarrage.
 - Vœux : le menu des établissements ne propose que le bon type selon le niveau n+1 (écoles pour un élève d'élémentaire hors CM2, collèges pour un collégien hors 3e ; CM2 et 3e suivent le maintien ou le passage choisi) et la validation refuse un vœu d'un autre type.
