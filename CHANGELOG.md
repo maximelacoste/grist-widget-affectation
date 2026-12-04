@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Pied de page : les informations de diagnostic (accès reconnu, durées de lecture) ne s'affichent plus que si l'URL du widget contient `?diag=1`.
 - Espace ERS : la liste « hors de mes secteurs » ne compte plus un vœu dont l'élève n'est pas lisible (établissement affiché sans aucun élève).
 - Menus d'établissements : le code UAI en tête du libellé (« 0310001A - Collège … ») est retiré pour faciliter la lecture et le tri par nom.
 - Espace ERS : un clic sur un établissement de la liste « hors de mes secteurs » ouvre bien sa page de vœux (il était refusé par « Cet établissement n'est pas dans votre secteur »).

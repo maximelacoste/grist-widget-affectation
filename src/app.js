@@ -4828,7 +4828,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zg';
+const VERSION_APP = '20261204zh';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4922,7 +4922,8 @@ async function init() {
     jalon('acces');
     progres(4, state.ers ? 'Lecture de vos établissements et de vos vœux…' : 'Préparation de l\'accueil…');
     // Ligne discrète en pied de page : comment l'accès a été reconnu (aide à diagnostiquer un affichage inattendu)
-    const pied = document.getElementById('pied-info');
+    const diag = /[?&]diag=1\b/.test(location.search); // diagnostic visible seulement avec ?diag=1
+    const pied = diag ? document.getElementById('pied-info') : null;
     if (pied) pied.textContent += ` · Accès : ${state.accesInfo || 'non lu'} ; rôle ${state.role || 'non reconnu'} ; ${state.ers ? 'espace ERS' : 'affichage complet'}`;
     if (state.ers) await openErsAccueil({ focus: false });
     if (pied) pied.textContent += ` · Lecture (s) : ${[...durees].map(([t, d]) => `${t} ${d.toFixed(1)}`).join(', ')} ; total ${((Date.now() - t0) / 1000).toFixed(1)}`;
