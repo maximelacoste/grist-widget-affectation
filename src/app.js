@@ -4238,6 +4238,11 @@ async function ecrireVoeux(aEcrire, { ajout }) {
     // Voeu_2 n'est plus saisi (remplacé par les remarques) : la colonne reste telle qu'elle est
     const f = { Niveau_n1: e.cur.niveau1, Voeu_1: e.cur.voeu1, Situation: situationDe(e.cur), ...(ajout ? { [COL_NOTIF]: e.cur.notifie } : {}), [COL_REMARQUES]: e.cur.remarques || '' };
     if (ajout && e.cur.notifie === 'Non') { delete f.Situation; f.Niveau_n1 = ''; f.Voeu_1 = 0; } // non notifié : ni niveau, ni vœu, ni situation
+    // Qui a saisi et quand : l'accusé de l'ERS (workflow n8n) et l'alerte « élève repris par un autre ERS » s'appuient sur Saisi_par
+    if (state.ers) f.Saisi_par = state.ers.email;
+    const typeDate = cols.get('Date_saisie') ? cols.get('Date_saisie').type || '' : '';
+    if (typeDate.startsWith('DateTime')) f.Date_saisie = Math.floor(Date.now() / 1000);
+    else if (typeDate === 'Date') f.Date_saisie = Math.floor(Date.now() / 86400000) * 86400;
     const champs = Object.fromEntries(Object.entries(f).filter(([k]) => cols.has(k)));
     if (e.ex) return ['UpdateRecord', T_VOEUX, e.ex.id, champs];
     return ['AddRecord', T_VOEUX, null, { Eleve: e.row.id, ...(cols.has('Annee_cible') ? { Annee_cible: annee } : {}), ...(cols.has('Statut') ? { Statut: 'Saisi' } : {}), ...champs }];
@@ -4756,7 +4761,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204y';
+const VERSION_APP = '20261204z';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
