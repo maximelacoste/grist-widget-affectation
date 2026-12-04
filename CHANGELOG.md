@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Espace ERS : la liste « hors de mes secteurs » ne compte plus un vœu dont l'élève n'est pas lisible (établissement affiché sans aucun élève).
 - Menus d'établissements : le code UAI en tête du libellé (« 0310001A - Collège … ») est retiré pour faciliter la lecture et le tri par nom.
 - Espace ERS : un clic sur un établissement de la liste « hors de mes secteurs » ouvre bien sa page de vœux (il était refusé par « Cet établissement n'est pas dans votre secteur »).
 - Espace ERS : alertes de mouvement. Un ERS qui oriente ou ajoute un élève vers un autre secteur avertit l'ERS de l'établissement d'accueil (« arrivée ») et, pour un élève actuellement dans un autre secteur, l'ERS qui le perd (« départ »). Les alertes (avec les reprises existantes) s'affichent en haut de la page d'accueil, avec « Marquer comme lues ». Colonnes facultatives à créer dans `Alertes_ERS` : `Secteur`, `Type`, `Etablissement` (Texte).

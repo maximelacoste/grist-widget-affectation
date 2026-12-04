@@ -4511,7 +4511,8 @@ async function chargerErs() {
   // Établissements hors de mes secteurs où j'ai saisi des vœux (élèves ajoutés vers un autre secteur) : listés sous les miens
   const tvHors = await lireTable(T_VOEUX).catch(() => null);
   const ajoutesPar = new Map();
-  for (const ex of lireVoeuxExistants(tvHors).existants.values()) if (ex.saisiPar === moi && ex.voeu1 && !estSortie(ex.situation)) ajoutesPar.set(ex.voeu1, (ajoutesPar.get(ex.voeu1) || 0) + 1);
+  const connus = new Set(state.individus.map((r) => r.id)); // un vœu dont l'élève n'est pas lisible n'apparaîtrait pas sur la page de l'établissement : on ne le compte pas
+  for (const [idEleve, ex] of lireVoeuxExistants(tvHors).existants) if (connus.has(idEleve) && ex.saisiPar === moi && ex.voeu1 && !estSortie(ex.situation)) ajoutesPar.set(ex.voeu1, (ajoutesPar.get(ex.voeu1) || 0) + 1);
   const hors = data.etabs.filter((e) => !state.ers.codes.has(e.ers) && ajoutesPar.has(e.id)).map((e) => ({ ...e, ajoutes: ajoutesPar.get(e.id) })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
   // Alertes qui me concernent : un élève repris à ma liste, ou un mouvement vers / depuis un établissement de mes secteurs
   const tal = await lireTable(T_ALERTES_ERS).catch(() => null);
@@ -4827,7 +4828,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zf';
+const VERSION_APP = '20261204zg';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
