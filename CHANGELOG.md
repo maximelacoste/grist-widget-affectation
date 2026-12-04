@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Démarrage : l'accueil est masqué (message « Chargement… ») tant que l'accès n'est pas reconnu ; un ERS arrive directement sur sa page, sans voir l'accueil complet pendant le chargement.
 - Vœux : un élève de CM2 ou de 3e en « Reste en ULIS dans l'établissement » avec « Passage » est refusé à la validation (le passage quitte l'établissement).
 - Vœux : choisir « Reste en ULIS dans l'établissement » ou « Change d'ULIS » sans indiquer maintien / passage et niveau n+1 est désormais refusé à la validation (message « Choisissez maintien ou passage, puis le niveau n+1 de … »).
 

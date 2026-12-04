@@ -4670,7 +4670,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204k';
+const VERSION_APP = '20261204l';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4740,6 +4740,9 @@ async function init() {
   grist.ready({ requiredAccess: 'full' });
   appliquerLectureSeule();
   await afficherBandeauTest();
+  // L'accueil reste masqué tant que l'accès n'est pas reconnu : un ERS ne doit jamais le voir passer avant sa page.
+  document.body.classList.add('app-chargement');
+  $('#notice').after(h('p', { id: 'chargement', class: 'fr-text--sm fr-hint-text fr-mt-4w', role: 'status' }, 'Chargement…'));
   goto(1, { focus: false });
   estEditeur().then((editeur) => {
     if (!editeur) accueilNavigation(); // les éditeurs connaissent l'outil : le message vise ceux qui consultent
@@ -4758,6 +4761,9 @@ async function init() {
     else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
   } catch (err) {
     notify('error', `Initialisation impossible : ${err.message}`);
+  } finally {
+    document.body.classList.remove('app-chargement');
+    document.getElementById('chargement')?.remove();
   }
 }
 init();

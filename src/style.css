@@ -244,3 +244,6 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 /* Case « liste d'attente » dans le tableau des élèves : case native, alignée sur la première ligne de la cellule */
 .case-attente { display: block; width: 1.25rem; height: 1.25rem; margin: 0.125rem 0 0; accent-color: var(--background-action-high-blue-france, #000091); cursor: pointer; }
 .case-attente:disabled { cursor: default; }
+
+/* Accueil masqué pendant la reconnaissance de l'accès (évite d'afficher l'accueil complet à un ERS) */
+.app-chargement #step-1 { display: none !important; }
