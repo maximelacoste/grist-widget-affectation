@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Espace ERS : les établissements hors de mes secteurs où j'ai ajouté des élèves apparaissent sous « Mes établissements » (nombre d'élèves ajoutés, ouverture de la page de vœux, autres élèves visibles mais grisés). Dans « Élèves attendus en plus », le bouton « Supprimer le vœu » n'est proposé qu'à l'auteur du vœu.
 - Vœux : `Saisi_par` (auteur) et `Date_saisie` sont remplis par des formules de déclenchement dans Grist (`user.Email`, `NOW()`), pas par le widget ; l'accusé n8n et l'alerte « élève repris par un autre ERS » s'appuient sur `Saisi_par`.
 - Vœux : mise en page simplifiée. Plus de barre colorée ni de badges « Restant » / « Sortant » : seuls restent « À saisir » (orange) et « Saisi » (vert), et la mention discrète « Quitte l'établissement » pour les CM2 et les 3e.
 - Vœux : badge orange « À saisir » sous le nom d'un élève sans vœu enregistré (vert « Saisi » une fois enregistré).

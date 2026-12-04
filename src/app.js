@@ -4139,7 +4139,7 @@ function rendreVoeuxEtab() {
       h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
         h('table', {}, h('caption', {}, 'Élèves attendus en plus'),
           h('thead', {}, h('tr', {}, ['Élève', 'Niveau n+1', 'Notifié ULIS', 'Remarques', ...(lectureSeule() ? [] : ['Action'])].map((t) => h('th', { scope: 'col' }, t)))),
-          h('tbody', {}, data.attendus.map(({ row, ex }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
+          h('tbody', {}, data.attendus.map(({ row, ex }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, state.ers && ex.saisiPar !== state.ers.email.toLowerCase() ? h('span', { class: 'fr-hint-text', title: 'Vœu saisi par un autre enseignant référent : vous pouvez le voir, pas le modifier' }, 'Saisi par un autre ERS') : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
         ))))),
     ),
     h(
@@ -4488,7 +4488,12 @@ async function chargerErs() {
   if (ts && ts.Eleve && ts.Ers_email) ts.id.forEach((_, i) => { if (String(ts.Ers_email[i]).trim().toLowerCase() === moi && (!ts.Actif || ts.Actif[i] !== false)) suivis.add(ts.Eleve[i]); });
   const etabParEleve = new Map();
   for (const x of statutsEleves(data.lignes, new Date().toISOString().slice(0, 10), SITUATION_PAR_DEFAUT)) if (x.statut === 'present') etabParEleve.set(x.eleve, x.ligne.affectation);
-  state.ers.data = { ...data, suivis, etabParEleve, suiviTable: Boolean(ts && ts.Eleve && ts.Ers_email) };
+  // Établissements hors de mes secteurs où j'ai saisi des vœux (élèves ajoutés vers un autre secteur) : listés sous les miens
+  const tvHors = await lireTable(T_VOEUX).catch(() => null);
+  const ajoutesPar = new Map();
+  for (const ex of lireVoeuxExistants(tvHors).existants.values()) if (ex.saisiPar === moi && ex.voeu1 && !estSortie(ex.situation)) ajoutesPar.set(ex.voeu1, (ajoutesPar.get(ex.voeu1) || 0) + 1);
+  const hors = data.etabs.filter((e) => !state.ers.codes.has(e.ers) && ajoutesPar.has(e.id)).map((e) => ({ ...e, ajoutes: ajoutesPar.get(e.id) })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  state.ers.data = { ...data, suivis, hors, etabParEleve, suiviTable: Boolean(ts && ts.Eleve && ts.Ers_email) };
   return state.ers.data;
 }
 
@@ -4540,10 +4545,27 @@ async function openErsAccueil({ focus = true } = {}) {
             ),
           ))),
         );
+  const hors = state.ers.data.hors || [];
+  const tableauHors = hors.length === 0 ? null : h('div', {},
+    h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Établissements hors de mes secteurs'),
+    h('p', { class: 'fr-hint-text' }, "Établissements d'un autre secteur où j'ai ajouté des élèves. J'y vois les autres élèves, mais je ne peux modifier que ceux que j'ai ajoutés."),
+    h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
+      h('table', {},
+        h('caption', {}, 'Établissements hors de mes secteurs'),
+        h('thead', {}, h('tr', {}, ['Établissement', 'Commune', 'Mes élèves ajoutés'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, hors.map((e) => h('tr', {},
+          h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir cet établissement : seuls les élèves que j\'ai ajoutés sont modifiables', onclick: () => openVoeuxEtab(e.id, retourAccueil) }, e.label)),
+          h('td', {}, e.commune || '—'),
+          h('td', {}, String(e.ajoutes)),
+        ))),
+      ),
+    )))),
+  );
   $('#ers').replaceChildren(
     h('h2', { class: 'fr-h5' }, 'Mes établissements'),
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
     tableau,
+    tableauHors,
     h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Nouveaux élèves et élèves hors secteur'),
     h('p', { class: 'fr-hint-text' }, "Élèves à saisir qui ne sont pas dans un dispositif de mon secteur (nouveaux élèves, ou déjà en ULIS ailleurs) : liste, recherche, ajout, et notification ULIS au 01/09."),
     h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves(retourAccueil) }, 'Nouveaux élèves et élèves hors secteur'),
@@ -4757,7 +4779,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204za';
+const VERSION_APP = '20261204zb';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
