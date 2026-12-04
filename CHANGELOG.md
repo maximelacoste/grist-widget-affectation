@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Navigation (« Revenir à… ») : la barre reste visible en haut quand on fait défiler une longue page (vœux d'un établissement, listes).
 - Vœux : les messages de validation s'affichent juste au-dessus du bouton (visibles en bas de liste) ; le bouton n'est plus grisé : sans modification, il l'explique au lieu de ne rien faire.
 - Démarrage : message d'avancement et barre de progression (5 étapes), et lecture en parallèle des tables nécessaires (scolarité, accès, vœux, suivis) pour raccourcir l'attente.
 - Messages d'erreur et de confirmation : la page remonte au message quand on a défilé jusqu'au bouton de validation. Les textes d'aide des vœux nomment le bouton « Valider … » et précisent que rien n'est enregistré avant la confirmation.

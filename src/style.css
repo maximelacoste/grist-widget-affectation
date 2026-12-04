@@ -31,7 +31,8 @@ body { background: transparent; }
 
 /* Navigation entre les étapes : un simple bloc flexible (fr-btns-group impose des règles d'icônes
    de groupe, incompatibles avec une icône à gauche et l'autre à droite). */
-.step-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#stepper { display: contents; } /* la barre de navigation devient collante par rapport à toute la page, pas seulement au bloc du titre */
+.step-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; position: sticky; top: 0; z-index: 6; padding: 0.5rem 0; background: var(--background-default-grey, #fff); }
 
 /* Dossier : liste « libellé : valeur » sur deux colonnes */
 .dossier-infos { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1.5rem; margin: 0 0 1rem; }
