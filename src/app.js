@@ -4105,7 +4105,7 @@ function validerVoeux(eleves, { ajout }) {
     notify('error', `Choisissez le vœu de : ${liste(sansVoeu)}.`);
     return;
   }
-  const sansNiveau = modifies.filter((e) => !nonNotifie(e) && (ajout || e.cur.mouvement) && e.cur.orient !== 'sort' && !e.cur.niveau1);
+  const sansNiveau = modifies.filter((e) => !nonNotifie(e) && (ajout || e.cur.mouvement || e.cur.orient === 'reste' || e.cur.orient === 'change') && e.cur.orient !== 'sort' && !e.cur.niveau1); // « reste » ou « change d'ULIS » exigent aussi maintien / passage et niveau
   if (sansNiveau.length) {
     notify('error', `Choisissez maintien ou passage, puis le niveau n+1 de : ${liste(sansNiveau)}.`);
     return;
@@ -4665,7 +4665,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204i';
+const VERSION_APP = '20261204j';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

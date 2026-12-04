@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : choisir « Reste en ULIS dans l'établissement » ou « Change d'ULIS » sans indiquer maintien / passage et niveau n+1 est désormais refusé à la validation (message « Choisissez maintien ou passage, puis le niveau n+1 de … »).
 
 - Pied de page : indique comment l'accès a été reconnu (nombre de lignes de la table `Acces` lues, rôle, espace ERS ou affichage complet), pour diagnostiquer un affichage inattendu.
 - Vœux (espace ERS) : la page d'un établissement s'ouvre même quand une table liée est fermée par une règle d'accès (ex. `Coordos`) ; l'information correspondante est simplement omise au lieu de bloquer avec « Blocked by table read access rules ».
