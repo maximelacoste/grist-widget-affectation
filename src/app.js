@@ -2604,6 +2604,7 @@ function openScolForm(ligne, defauts = {}) {
       { class: 'fr-input-group fr-mb-2w' },
       h('label', { class: 'fr-label', for: 's-date' }, "Date d'effet", h('span', { class: 'fr-hint-text' }, "Jour de la saisie en cours d'année, ou 1er jour de l'année scolaire pour préparer la rentrée.")),
       h('input', { class: 'fr-input', id: 's-date', type: 'date', required: true, value: ligne ? ligne.date : '' }),
+      h('p', { class: 'fr-hint-text fr-mt-1v', id: 's-date-ecart', role: 'status', 'aria-live': 'polite', style: 'color: var(--text-warning); font-weight: 500;' }, ligne ? ecartDateEffet(ligne.date) : ''),
     ),
     combobox({
       id: 's-aff',
@@ -2812,6 +2813,19 @@ function confirmerModification(modifs, onOui, avertissement = '') {
   });
 }
 
+/** Texte d'alerte si la date d'effet n'est pas celle du jour (vide sinon). Information : n'empêche rien. */
+function ecartDateEffet(iso) {
+  if (!iso) return '';
+  const auj = new Date().toISOString().slice(0, 10);
+  if (iso === auj) return '';
+  return iso > auj
+    ? `Attention : la date d'effet (${formatDateFr(iso)}) est postérieure à la date du jour. L'affectation ne sera « en cours » qu'à cette date.`
+    : `Attention : la date d'effet (${formatDateFr(iso)}) est antérieure à la date du jour.`;
+}
+const majEcartDate = (ev) => { if (ev.target && ev.target.id === 's-date') { const z = $('#s-date-ecart'); if (z) z.textContent = ecartDateEffet(ev.target.value); } };
+document.addEventListener('change', majEcartDate);
+document.addEventListener('input', majEcartDate);
+
 async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {}) {
   try {
     const eleveId = state.eleve.id;
@@ -2827,8 +2841,9 @@ async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {})
     fermerFormScol();
     renderScolList();
     const base = !fields ? '' : modif ? 'Affectation modifiée.' : 'Affectation enregistrée.';
+    const ecart = fields && typeof fields[COL.dateEffet] === 'number' ? ecartDateEffet(secToIso(fields[COL.dateEffet])) : '';
     if (!envoyerDS) {
-      notify('success', base);
+      notify(ecart ? 'warning' : 'success', `${base} ${ecart}`.trim());
       return;
     }
     let r;
@@ -2850,7 +2865,7 @@ async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {})
         ? `Demande non envoyée : ${r.raison}. Corrigez la scolarité puis recochez la case.`
         : `Demande non envoyée : il manque ${r.manque.join(', ')}. Complétez le dossier puis recochez la case.`],
     }[r.statut];
-    notify(msg[0], `${base} ${msg[1]}`.trim());
+    notify(ecart && msg[0] !== 'error' ? 'warning' : msg[0], `${base} ${msg[1]} ${ecart}`.trim());
   } catch (err) {
     notify('error', `Enregistrement impossible : ${err.message}`);
   }
@@ -4829,7 +4844,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zn';
+const VERSION_APP = '20261204zo';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
