@@ -3963,7 +3963,21 @@ function fabriqueLigneVoeux(ctx) {
         v1.hidden = e.cur.orient !== 'change';
         texteReste.hidden = e.cur.orient !== 'reste';
       }
+      chaine();
       ctx.maj();
+    };
+    // Saisie de gauche à droite : chaque choix reste bloqué (avec une explication au survol) tant que le précédent n'est pas fait.
+    const bloquer = (el, bloque, base, raison) => {
+      if (!el) return;
+      const cibles = el.matches('input,select') ? [el] : [...el.querySelectorAll('input,select')];
+      cibles.forEach((c) => { c.disabled = base || bloque; });
+      el.title = bloque && !base ? raison : '';
+    };
+    const chaine = () => {
+      const aNiveau = Boolean(e.cur.niveau1);
+      bloquer(orient, !aNiveau, ro, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
+      bloquer(v1, !aNiveau, roSuite, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
+      bloquer(rem, ctx.ajout ? !(e.cur.voeu1 > 0) : !e.cur.orient, ro, ctx.ajout ? "Choisissez d'abord le vœu" : "Choisissez d'abord l'orientation");
     };
     const mouvement = groupeRadios(`${pre}-mvt`, `Maintien ou passage de ${nom}`, MOUVEMENTS, e.cur.mouvement, (v) => {
       e.cur.mouvement = v;
@@ -3990,6 +4004,7 @@ function fabriqueLigneVoeux(ctx) {
     const rem = aRem ? h('input', { class: 'fr-input', id: `${pre}-rem`, type: 'text', autocomplete: 'off', value: e.cur.remarques || '', 'aria-label': `Remarques pour ${nom}`, disabled: ro }) : null;
     if (rem) rem.addEventListener('input', () => { e.cur.remarques = rem.value; ctx.maj(); });
     if (!ctx.ajout) { v1.hidden = e.cur.orient !== 'change'; texteReste.hidden = e.cur.orient !== 'reste'; }
+    chaine();
     alerte.hidden = !alerteMaintien3e(e.niveau, situationDe(e.cur));
     return h(
       'tr',
@@ -4734,7 +4749,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204s';
+const VERSION_APP = '20261204t';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
