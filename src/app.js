@@ -4349,7 +4349,7 @@ function rendreAjout() {
 /* ------------------------------------------------------------------ */
 /**
  * Mode ERS : la table Acces_ERS ne renvoie à un ERS que sa propre ligne (règle d'accès Grist sur l'e-mail) ; une seule
- * ligne lue = mode ERS, plusieurs (coordonnateur, administrateur) = affichage complet. Pour essayer : `?ers=adresse@…`
+ * ligne lue = mode ERS, sauf si sa colonne `Role` vaut « CDO » ; plusieurs lignes (propriétaire) = affichage complet. Pour essayer : `?ers=adresse@…`
  * choisit une ligne, `?coordo=1` force l'affichage complet. Ce choix n'est qu'un affichage : la protection des données
  * est celle des règles d'accès Grist.
  */
@@ -4363,6 +4363,8 @@ async function chargerAccesErs() {
   if (voulu) i = t.Email.findIndex((x) => String(x).trim().toLowerCase() === voulu);
   else if (t.id.length === 1) i = 0;
   if (i < 0) return null;
+  // Colonne facultative `Role` : une ligne marquée « CDO » (ou coordonnateur, administrateur) donne l'affichage complet, même seule visible
+  if (t.Role && /^(cdo|coordo|admin)/i.test(cellText(t.Role[i]).trim())) return null;
   const codes = new Set(String(t.Secteurs_ERS ? cellText(t.Secteurs_ERS[i]) : '').split(/[^0-9]+/).filter(Boolean).map((c) => c.padStart(3, '0')));
   return { email: String(t.Email[i]).trim(), nom: t.Nom ? cellText(t.Nom[i]).trim() : '', codes, data: null };
 }

@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Espace ERS : colonne facultative `Role` dans `Acces_ERS`. Une ligne dont le rôle commence par « CDO » (ou coordo, admin) donne l'affichage complet même quand elle est la seule visible (collègues CDO sous règle d'accès par ligne). Sans la colonne, comportement inchangé.
 - Carte des dispositifs : un clic sur le fond de la carte (hors repère) referme la fiche ouverte par un repère, qui gênait la navigation. Un glisser ne la ferme pas.
 - Page de l'ERS : plus d'espace au-dessus des rubriques « Nouveaux élèves et élèves hors secteur » et « Mon accusé ».
 - Espace ERS : plus d'accès au dossier de l'élève. Dans les vœux d'un établissement, les noms ne sont plus des liens, et un verrou central dans l'ouverture du dossier refuse l'accès (avec un message) quel que soit le bouton d'origine. L'ERS arrive toujours directement sur sa page (ses établissements), saisit les vœux dans un établissement, revient à la liste et y demande son accusé récapitulatif.
