@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : badge orange « À saisir » sous le nom d'un élève sans vœu enregistré (vert « Saisi » une fois enregistré).
 - Vœux : « Restant » passe du vert au bleu (badge et barre de la ligne) pour ne plus se confondre avec le badge vert « Saisi » d'un vœu enregistré ; « Sortant » reste orange.
 - Pied de page : repères de temps cumulés (@meta, @individus, @acces, @tables, @calcul…) en plus des durées de lecture ; une table refusée par une règle d'accès n'est plus redemandée à chaque ligne (elle l'était à chaque établissement, ce qui pouvait ralentir le chargement d'un ERS).
 - Vœux : saisie de gauche à droite. L'orientation et le vœu restent bloqués tant que maintien / passage et le niveau n+1 ne sont pas choisis, les remarques tant que l'orientation (ou le vœu pour les nouveaux élèves) manque ; une infobulle dit quoi choisir d'abord.
