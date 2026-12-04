@@ -1,11 +1,9 @@
 # Changelog
 
 ## [Non publié]
-- Vœux : le widget écrit désormais `Saisi_par` (e-mail de l'ERS connecté) et `Date_saisie` à chaque enregistrement. Sans cela, l'accusé n8n ne trouvait aucun vœu pour l'ERS et l'alerte « élève repris par un autre ERS » ne pouvait pas se déclencher.
+- Vœux : `Saisi_par` (auteur) et `Date_saisie` sont remplis par des formules de déclenchement dans Grist (`user.Email`, `NOW()`), pas par le widget ; l'accusé n8n et l'alerte « élève repris par un autre ERS » s'appuient sur `Saisi_par`.
 - Vœux : mise en page simplifiée. Plus de barre colorée ni de badges « Restant » / « Sortant » : seuls restent « À saisir » (orange) et « Saisi » (vert), et la mention discrète « Quitte l'établissement » pour les CM2 et les 3e.
-- Vœux : « Sortant » passe en violet (badge et barre) pour se distinguer de l'orange « À saisir » ; « Restant » reste bleu et « Saisi » vert.
 - Vœux : badge orange « À saisir » sous le nom d'un élève sans vœu enregistré (vert « Saisi » une fois enregistré).
-- Vœux : « Restant » passe du vert au bleu (badge et barre de la ligne) pour ne plus se confondre avec le badge vert « Saisi » d'un vœu enregistré ; « Sortant » reste orange.
 - Pied de page : repères de temps cumulés (@meta, @individus, @acces, @tables, @calcul…) en plus des durées de lecture ; une table refusée par une règle d'accès n'est plus redemandée à chaque ligne (elle l'était à chaque établissement, ce qui pouvait ralentir le chargement d'un ERS).
 - Vœux : saisie de gauche à droite. L'orientation et le vœu restent bloqués tant que maintien / passage et le niveau n+1 ne sont pas choisis, les remarques tant que l'orientation (ou le vœu pour les nouveaux élèves) manque ; une infobulle dit quoi choisir d'abord.
 - Pied de page : durée de lecture de chaque table et durée totale du chargement, pour repérer ce qui ralentit le démarrage.
