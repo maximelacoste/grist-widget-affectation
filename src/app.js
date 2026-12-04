@@ -4370,7 +4370,10 @@ function rendreAjout() {
 async function chargerAccesErs() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('coordo') === '1') return null;
-  const t = (await grist.docApi.fetchTable(T_ACCES).catch(() => null)) || (await grist.docApi.fetchTable(T_ACCES_ERS).catch(() => null));
+  let erreurAcces = '';
+  const lire = (tid) => grist.docApi.fetchTable(tid).catch((err) => { erreurAcces = `${tid} : ${err && err.message ? err.message : err}`; return null; });
+  const t = (await lire(T_ACCES)) || (await lire(T_ACCES_ERS));
+  state.accesInfo = t && t.Email ? `${t.id.length} ligne(s) de ${T_ACCES} lue(s)` : `${T_ACCES} illisible (${erreurAcces || 'table vide'})`;
   if (!t || !t.Email || t.id.length === 0) return null;
   const voulu = (params.get('ers') || '').trim().toLowerCase();
   let i = -1;
@@ -4662,7 +4665,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204h';
+const VERSION_APP = '20261204i';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4743,6 +4746,9 @@ async function init() {
     lireTable(T_SCOLARITE).catch(() => {}); // préchargée en arrière-plan : suggestions et pages dispositifs seront prêtes
     state.individus = toIndividus(await individus);
     state.ers = await chargerAccesErs();
+    // Ligne discrète en pied de page : comment l'accès a été reconnu (aide à diagnostiquer un affichage inattendu)
+    const pied = document.getElementById('pied-info');
+    if (pied) pied.textContent += ` · Accès : ${state.accesInfo || 'non lu'} ; rôle ${state.role || 'non reconnu'} ; ${state.ers ? 'espace ERS' : 'affichage complet'}`;
     if (state.ers) await openErsAccueil({ focus: false });
     else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
   } catch (err) {

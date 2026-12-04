@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Pied de page : indique comment l'accès a été reconnu (nombre de lignes de la table `Acces` lues, rôle, espace ERS ou affichage complet), pour diagnostiquer un affichage inattendu.
 - Vœux (espace ERS) : la page d'un établissement s'ouvre même quand une table liée est fermée par une règle d'accès (ex. `Coordos`) ; l'information correspondante est simplement omise au lieu de bloquer avec « Blocked by table read access rules ».
 - Pied de page aligné à gauche : le nom du document et la version n'étaient plus lisibles sous les boutons flottants « Affichage » et « Retour en haut ».
 - Erreurs de lecture : le message nomme la table refusée (« table X : Blocked by table read access rules »), pour repérer la règle d'accès à compléter.
