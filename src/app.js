@@ -4249,14 +4249,14 @@ async function ecrireVoeux(aEcrire, { ajout }) {
   if (ajout && champsExistants(T_ALERTES_ERS, { Ers_origine: 1 }).Ers_origine) {
     for (const e of aEcrire) {
       if (!reprisAutreErs(e.ex)) continue;
-      actions.push(['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Ers_origine: e.ex.saisiPar, Ers_demandeur: state.ers.email, ...identiteDemandeur(), Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })]);
+      actions.push(['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Ers_origine: e.ex.saisiPar, Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })]);
     }
   }
   // Avertir les ERS concernés par un changement de secteur : celui qui accueillera l'élève (arrivée) et celui qui le perd (départ).
   // Ces alertes sont adressées à un secteur (colonne facultative `Secteur` d'Alertes_ERS) : sans elle, rien n'est écrit.
   if (state.ers && state.ers.data && champsExistants(T_ALERTES_ERS, { Secteur: 1 }).Secteur) {
     const codeDe = (id) => (state.ers.data.etabs.find((x) => x.id === id) || {}).ers || '';
-    const alerte = (e, code, type, etab) => ['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Secteur: code, Type: type, Etablissement: etab, Ers_demandeur: state.ers.email, ...identiteDemandeur(), Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })];
+    const alerte = (e, code, type, etab) => ['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Secteur: code, Type: type, Etablissement: etab, Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })];
     for (const e of aEcrire) {
       if (ajout && e.cur.notifie === 'Non') continue; // pas de notification ULIS : aucun mouvement à signaler
       const dest = e.cur.voeu1;
@@ -4626,13 +4626,6 @@ async function openErsAccueil({ focus = true } = {}) {
   if (focus) $('#h-ers').focus();
 }
 
-/** Nom et secteur(s) de l'ERS connecté, écrits dans l'alerte (colonnes facultatives `Demandeur_nom`, `Demandeur_secteur`) pour que le destinataire lise un nom, pas une adresse. */
-function identiteDemandeur() {
-  const cols = new Set([...state.colById.values()].filter((c) => c.tableId === T_ALERTES_ERS).map((c) => c.colId));
-  const id = { Demandeur_nom: state.ers.nom || '', Demandeur_secteur: [...state.ers.codes].join(', ') };
-  return Object.fromEntries(Object.entries(id).filter(([k]) => cols.has(k)));
-}
-
 function champsExistants(tableId, champs) {
   const cols = new Set([...state.colById.values()].filter((c) => c.tableId === tableId).map((c) => c.colId));
   return Object.fromEntries(Object.entries(champs).filter(([k]) => cols.has(k)));
@@ -4836,7 +4829,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zi';
+const VERSION_APP = '20261204zj';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
