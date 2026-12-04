@@ -3430,7 +3430,8 @@ function anneeCible(d = new Date()) {
 }
 const T_VOEUX = 'Voeux_ERS';
 // Entrée ERS : tables (à créer dans le document) et colonnes lues ou écrites.
-const T_ACCES_ERS = 'Acces_ERS'; // Email, Nom, Secteurs_ERS (codes séparés par des virgules : « 011, 012 »)
+const T_ACCES = 'Acces'; // table des accès, au-delà des seuls ERS : Email, Nom, Secteurs_ERS (codes séparés par des virgules : « 011, 012 »), Role
+const T_ACCES_ERS = 'Acces_ERS'; // ancien nom de la table, lu en repli
 const T_SUIVIS_ERS = 'Suivis_ERS'; // Eleve (Réf. Individus), Ers_email, Date_suivi, Actif
 const T_ACCUSES_ERS = 'Accuses_ERS'; // Ers_email, Date_demande, Etat
 const T_ALERTES_ERS = 'Alertes_ERS'; // Eleve (Ref Individus), Ers_origine, Ers_demandeur, Date_alerte, Etat (Nouvelle / Vue)
@@ -4352,7 +4353,7 @@ function rendreAjout() {
 /* Entrée ERS (enseignant référent)                                    */
 /* ------------------------------------------------------------------ */
 /**
- * Mode ERS : la table Acces_ERS ne renvoie à un ERS que sa propre ligne (règle d'accès Grist sur l'e-mail) ; une seule
+ * Mode ERS : la table Acces (ex-Acces_ERS) ne renvoie à un ERS que sa propre ligne (règle d'accès Grist sur l'e-mail) ; une seule
  * ligne lue = mode ERS, sauf si sa colonne `Role` vaut « CDO » ; plusieurs lignes (propriétaire) = affichage complet. Pour essayer : `?ers=adresse@…`
  * choisit une ligne, `?coordo=1` force l'affichage complet. Ce choix n'est qu'un affichage : la protection des données
  * est celle des règles d'accès Grist.
@@ -4360,7 +4361,7 @@ function rendreAjout() {
 async function chargerAccesErs() {
   const params = new URLSearchParams(window.location.search);
   if (params.get('coordo') === '1') return null;
-  const t = await grist.docApi.fetchTable(T_ACCES_ERS).catch(() => null);
+  const t = (await grist.docApi.fetchTable(T_ACCES).catch(() => null)) || (await grist.docApi.fetchTable(T_ACCES_ERS).catch(() => null));
   if (!t || !t.Email || t.id.length === 0) return null;
   const voulu = (params.get('ers') || '').trim().toLowerCase();
   let i = -1;
