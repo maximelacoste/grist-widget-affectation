@@ -332,7 +332,10 @@ const cache = new Map();
 function lireTable(tableId) {
   const hit = cache.get(tableId);
   if (hit && Date.now() - hit.ts < CACHE_MS) return hit.promise;
-  const promise = grist.docApi.fetchTable(tableId);
+  // L'erreur nomme la table : « Blocked by table read access rules » seul ne dit pas laquelle est refusée
+  const promise = grist.docApi.fetchTable(tableId).catch((err) => {
+    throw new Error(`table ${tableId} : ${err && err.message ? err.message : err}`);
+  });
   cache.set(tableId, { ts: Date.now(), promise });
   promise.catch(() => cache.delete(tableId)); // un échec n'est pas mémorisé
   return promise;
@@ -4653,7 +4656,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204d';
+const VERSION_APP = '20261204e';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
