@@ -127,6 +127,7 @@ function notify(kind, text) {
   if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 const clearNotice = () => $('#notice').replaceChildren();
+const globalNotify = (kind, text) => notify(kind, text);
 
 function setFieldError(inputId, message) {
   const input = $(`#${inputId}`);
@@ -4056,7 +4057,6 @@ async function openVoeuxEtab(etabId, retour) {
 function majPiedVoeux(eleves, { ajout = false } = {}) {
   const n = eleves.filter((e) => e.gere && voeuxChange(e)).length;
   $('#voeux-etat').textContent = n ? `${n} modification${n > 1 ? 's' : ''} à valider` : 'Aucune modification à valider';
-  $('#btn-valider-voeux').disabled = n === 0;
   const na = eleves.filter((e) => alerteMaintien3e(e.niveau, situationDe(e.cur))).length;
   const panneau = $('#voeux-alerte-globale');
   panneau.hidden = na === 0;
@@ -4088,6 +4088,7 @@ function rendreVoeuxEtab() {
     h(
       'div',
       { class: 'fr-mt-3w bouton-ecriture' },
+      h('div', { class: 'voeux-erreur', role: 'alert' }),
       h('p', { id: 'voeux-etat', role: 'status', class: 'fr-hint-text' }),
       h('button', { type: 'button', class: 'fr-btn', id: 'btn-valider-voeux', title: "Enregistrer d'un coup les vœux modifiés de tout cet établissement, après une confirmation", onclick: () => validerVoeux(eleves, { ajout: false }) }, "Valider les vœux de l'établissement"),
     ),
@@ -4106,6 +4107,14 @@ function progres(n, texte) {
 /** Contrôles puis fenêtre de confirmation, communs à la page d'un établissement et au module d'ajout. */
 function validerVoeux(eleves, { ajout }) {
   clearNotice();
+  // Les messages s'affichent juste au-dessus du bouton (en bas d'une longue liste, le haut de la page n'est pas visible).
+  const zone = [...document.querySelectorAll('.voeux-erreur')].find((z) => z.offsetParent !== null);
+  const notify = (kind, texte) => {
+    if (!zone) return globalNotify(kind, texte);
+    zone.replaceChildren(h('div', { class: `fr-alert fr-alert--${kind} fr-alert--sm fr-mb-2w` }, h('p', {}, texte)));
+    zone.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  zone?.replaceChildren();
   const modifies = eleves.filter((e) => e.gere && voeuxChange(e));
   const nomDe = (e) => `${e.row.nom} ${e.row.prenom}`.trim();
   const liste = (l) => l.map(nomDe).join(', ');
@@ -4125,7 +4134,10 @@ function validerVoeux(eleves, { ajout }) {
     notify('error', `Incohérent : un élève de CM2 ou de 3e qui passe au niveau suivant ne reste pas dans son établissement (${liste(incoherents)}). Choisissez « Change d'ULIS » ou « Sort du dispositif », ou « Maintien ».`);
     return;
   }
-  if (!modifies.length) return;
+  if (!modifies.length) {
+    notify('info', "Aucune modification à valider : renseignez au moins un élève dans la liste ci-dessus.");
+    return;
+  }
   const nomEtab = (id) => (id ? state.etabLabel.get(id) || `#${id}` : '—');
   const cols = colonnesVoeux();
   ouvrirModale({
@@ -4360,6 +4372,7 @@ function rendreAjout() {
     h(
       'div',
       { class: 'fr-mt-3w bouton-ecriture' },
+      h('div', { class: 'voeux-erreur', role: 'alert' }),
       h('p', { id: 'voeux-etat', role: 'status', class: 'fr-hint-text' }),
       h('button', { type: 'button', class: 'fr-btn', id: 'btn-valider-voeux', title: 'Enregistrer les élèves ajoutés, après une confirmation', onclick: () => validerVoeux(a.eleves, { ajout: true }) }, 'Valider les élèves ajoutés'),
     ),
@@ -4680,7 +4693,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204n';
+const VERSION_APP = '20261204o';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

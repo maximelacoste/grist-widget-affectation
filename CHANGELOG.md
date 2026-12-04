@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : les messages de validation s'affichent juste au-dessus du bouton (visibles en bas de liste) ; le bouton n'est plus grisé : sans modification, il l'explique au lieu de ne rien faire.
 - Démarrage : message d'avancement et barre de progression (5 étapes), et lecture en parallèle des tables nécessaires (scolarité, accès, vœux, suivis) pour raccourcir l'attente.
 - Messages d'erreur et de confirmation : la page remonte au message quand on a défilé jusqu'au bouton de validation. Les textes d'aide des vœux nomment le bouton « Valider … » et précisent que rien n'est enregistré avant la confirmation.
 - Démarrage : l'accueil est masqué (message « Chargement… ») tant que l'accès n'est pas reconnu ; un ERS arrive directement sur sa page, sans voir l'accueil complet pendant le chargement.
