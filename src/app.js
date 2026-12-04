@@ -4250,6 +4250,24 @@ async function ecrireVoeux(aEcrire, { ajout }) {
       actions.push(['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Ers_origine: e.ex.saisiPar, Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })]);
     }
   }
+  // Avertir les ERS concernés par un changement de secteur : celui qui accueillera l'élève (arrivée) et celui qui le perd (départ).
+  // Ces alertes sont adressées à un secteur (colonne facultative `Secteur` d'Alertes_ERS) : sans elle, rien n'est écrit.
+  if (state.ers && state.ers.data && champsExistants(T_ALERTES_ERS, { Secteur: 1 }).Secteur) {
+    const codeDe = (id) => (state.ers.data.etabs.find((x) => x.id === id) || {}).ers || '';
+    const alerte = (e, code, type, etab) => ['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: e.row.id, Secteur: code, Type: type, Etablissement: etab, Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })];
+    for (const e of aEcrire) {
+      if (ajout && e.cur.notifie === 'Non') continue; // pas de notification ULIS : aucun mouvement à signaler
+      const dest = e.cur.voeu1;
+      if (dest > 0 && (!e.ex || e.ex.voeu1 !== dest)) {
+        const code = codeDe(dest);
+        if (code && !state.ers.codes.has(code)) actions.push(alerte(e, code, 'arrivee', state.etabLabel.get(dest) || `#${dest}`));
+      }
+      if (ajout && !e.ex && e.origine) {
+        const code = codeDe(e.origine);
+        if (code && !state.ers.codes.has(code)) actions.push(alerte(e, code, 'depart', state.etabLabel.get(e.origine) || `#${e.origine}`));
+      }
+    }
+  }
   try {
     viderCache();
     await grist.docApi.applyUserActions(actions);
@@ -4493,7 +4511,23 @@ async function chargerErs() {
   const ajoutesPar = new Map();
   for (const ex of lireVoeuxExistants(tvHors).existants.values()) if (ex.saisiPar === moi && ex.voeu1 && !estSortie(ex.situation)) ajoutesPar.set(ex.voeu1, (ajoutesPar.get(ex.voeu1) || 0) + 1);
   const hors = data.etabs.filter((e) => !state.ers.codes.has(e.ers) && ajoutesPar.has(e.id)).map((e) => ({ ...e, ajoutes: ajoutesPar.get(e.id) })).sort((a, b) => a.label.localeCompare(b.label, 'fr'));
-  state.ers.data = { ...data, suivis, hors, etabParEleve, suiviTable: Boolean(ts && ts.Eleve && ts.Ers_email) };
+  // Alertes qui me concernent : un élève repris à ma liste, ou un mouvement vers / depuis un établissement de mes secteurs
+  const tal = await lireTable(T_ALERTES_ERS).catch(() => null);
+  const alertes = [];
+  if (tal && tal.Eleve) {
+    const parId = new Map(state.individus.map((r) => [r.id, r]));
+    const txt = (col, i) => (tal[col] ? String(tal[col][i] ?? '').trim() : '');
+    tal.id.forEach((id, i) => {
+      if (txt('Etat', i) === 'Vue') return;
+      const demandeur = txt('Ers_demandeur', i).toLowerCase();
+      const secteur = txt('Secteur', i);
+      const pourMoi = txt('Ers_origine', i).toLowerCase() === moi || (secteur && state.ers.codes.has(secteur));
+      if (!pourMoi || demandeur === moi) return;
+      const row = parId.get(tal.Eleve[i]);
+      alertes.push({ id, nom: row ? `${row.nom} ${row.prenom}`.trim() : `élève #${tal.Eleve[i]}`, par: txt('Ers_demandeur', i), type: txt('Type', i) || 'reprise', etab: txt('Etablissement', i) });
+    });
+  }
+  state.ers.data = { ...data, suivis, hors, alertes, etabParEleve, suiviTable: Boolean(ts && ts.Eleve && ts.Ers_email) };
   return state.ers.data;
 }
 
@@ -4561,7 +4595,19 @@ async function openErsAccueil({ focus = true } = {}) {
       ),
     )))),
   );
+  const alertesMoi = state.ers.data.alertes || [];
+  const phrase = (x) => (x.type === 'arrivee' ? `${x.nom} : orienté(e) vers ${x.etab || 'un de vos établissements'} (votre secteur)${x.par ? ` par ${x.par}` : ''}`
+    : x.type === 'depart' ? `${x.nom} : actuellement dans votre secteur${x.etab ? ` (${x.etab})`: ''}, repris(e)${x.par ? ` par ${x.par}` : ''}`
+    : `${x.nom} : repris(e)${x.par ? ` par ${x.par}` : ''}`);
+  const panneauAlertes = alertesMoi.length === 0 ? null : h('div', { class: 'fr-alert fr-alert--warning fr-mb-4w', id: 'ers-alertes', role: 'status' },
+    h('h3', { class: 'fr-alert__title' }, `${alertesMoi.length} mouvement${alertesMoi.length > 1 ? 's' : ''} d'élèves vous concerne${alertesMoi.length > 1 ? 'nt' : ''}`),
+    h('ul', {}, alertesMoi.map((x) => h('li', {}, phrase(x)))),
+    h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary bouton-ecriture', id: 'btn-ers-alertes-vues', title: 'Marquer ces alertes comme lues', onclick: async () => {
+      try { await grist.docApi.applyUserActions(alertesMoi.map((x) => ['UpdateRecord', T_ALERTES_ERS, x.id, { Etat: 'Vue' }])); viderCache(); openErsAccueil(); } catch (err) { notify('error', `Impossible de marquer les alertes comme lues : ${err.message}`); }
+    } }, 'Marquer comme lues'),
+  );
   $('#ers').replaceChildren(
+    panneauAlertes,
     h('h2', { class: 'fr-h5' }, 'Mes établissements'),
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
     tableau,
@@ -4779,7 +4825,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zc';
+const VERSION_APP = '20261204zd';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Espace ERS : alertes de mouvement. Un ERS qui oriente ou ajoute un élève vers un autre secteur avertit l'ERS de l'établissement d'accueil (« arrivée ») et, pour un élève actuellement dans un autre secteur, l'ERS qui le perd (« départ »). Les alertes (avec les reprises existantes) s'affichent en haut de la page d'accueil, avec « Marquer comme lues ». Colonnes facultatives à créer dans `Alertes_ERS` : `Secteur`, `Type`, `Etablissement` (Texte).
 - Espace ERS, établissements hors secteur : la liste compte aussi les élèves de mes établissements que j'ai orientés vers un autre secteur (colonne « Mes élèves orientés ou ajoutés »).
 - Espace ERS : les établissements hors de mes secteurs où j'ai ajouté des élèves apparaissent sous « Mes établissements » (nombre d'élèves ajoutés, ouverture de la page de vœux, autres élèves visibles mais grisés). Dans « Élèves attendus en plus », le bouton « Supprimer le vœu » n'est proposé qu'à l'auteur du vœu.
 - Vœux : `Saisi_par` (auteur) et `Date_saisie` sont remplis par des formules de déclenchement dans Grist (`user.Email`, `NOW()`), pas par le widget ; l'accusé n8n et l'alerte « élève repris par un autre ERS » s'appuient sur `Saisi_par`.
