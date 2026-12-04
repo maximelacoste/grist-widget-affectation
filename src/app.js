@@ -4548,13 +4548,13 @@ async function openErsAccueil({ focus = true } = {}) {
   const hors = state.ers.data.hors || [];
   const tableauHors = hors.length === 0 ? null : h('div', {},
     h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Établissements hors de mes secteurs'),
-    h('p', { class: 'fr-hint-text' }, "Établissements d'un autre secteur où j'ai ajouté des élèves. J'y vois les autres élèves, mais je ne peux modifier que ceux que j'ai ajoutés."),
+    h('p', { class: 'fr-hint-text' }, "Établissements d'un autre secteur vers lesquels j'ai orienté des élèves de mes établissements, ou où j'ai ajouté des élèves. J'y vois les autres élèves, mais je ne peux modifier que ceux que j'ai ajoutés."),
     h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
       h('table', {},
         h('caption', {}, 'Établissements hors de mes secteurs'),
-        h('thead', {}, h('tr', {}, ['Établissement', 'Commune', 'Mes élèves ajoutés'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('thead', {}, h('tr', {}, ['Établissement', 'Commune', 'Mes élèves orientés ou ajoutés'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, hors.map((e) => h('tr', {},
-          h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir cet établissement : seuls les élèves que j\'ai ajoutés sont modifiables', onclick: () => openVoeuxEtab(e.id, retourAccueil) }, e.label)),
+          h('td', {}, h('button', { type: 'button', class: 'fr-link lien-etab', title: 'Ouvrir cet établissement : seuls les élèves que j\'ai orientés ou ajoutés sont concernés', onclick: () => openVoeuxEtab(e.id, retourAccueil) }, e.label)),
           h('td', {}, e.commune || '—'),
           h('td', {}, String(e.ajoutes)),
         ))),
@@ -4779,7 +4779,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zb';
+const VERSION_APP = '20261204zc';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
