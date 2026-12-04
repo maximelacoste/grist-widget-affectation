@@ -4527,7 +4527,7 @@ async function chargerErs() {
       const pourMoi = txt('Ers_origine', i).toLowerCase() === moi || (secteur && state.ers.codes.has(secteur));
       if (!pourMoi || demandeur === moi) return;
       const row = parId.get(tal.Eleve[i]);
-      alertes.push({ id, nom: row ? `${row.nom} ${row.prenom}`.trim() : `élève #${tal.Eleve[i]}`, par: txt('Demandeur_nom', i) || txt('Ers_demandeur', i), secteurPar: txt('Demandeur_secteur', i), secteur, type: txt('Type', i) || 'reprise', etab: txt('Etablissement', i) });
+      alertes.push({ id, nom: row ? `${row.nom} ${row.prenom}`.trim() : `élève #${tal.Eleve[i]}`, par: txt('Demandeur', i) || txt('Ers_demandeur', i), secteur, type: txt('Type', i) || 'reprise', etab: txt('Etablissement', i) });
     });
   }
   state.ers.data = { ...data, suivis, hors, alertes, etabParEleve, suiviTable: Boolean(ts && ts.Eleve && ts.Ers_email) };
@@ -4599,7 +4599,7 @@ async function openErsAccueil({ focus = true } = {}) {
     )))),
   );
   const alertesMoi = state.ers.data.alertes || [];
-  const par = (x) => (x.par ? ` par ${x.par}${x.secteurPar ? ` (secteur ${x.secteurPar})` : ''}` : '');
+  const par = (x) => (x.par ? ` par ${x.par}` : '');
   const phrase = (x) => (x.type === 'arrivee' ? `${x.nom} : orienté(e) vers ${x.etab || 'un de vos établissements'}${x.secteur ? ` (secteur ${x.secteur}, le vôtre)` : ''}${par(x)}`
     : x.type === 'depart' ? `${x.nom} : actuellement dans votre secteur${x.etab ? ` (${x.etab})` : ''}, repris(e)${par(x)}`
     : `${x.nom} : repris(e)${par(x)}`);
@@ -4829,7 +4829,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zj';
+const VERSION_APP = '20261204zk';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
