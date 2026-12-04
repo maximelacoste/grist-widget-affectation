@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Pied de page aligné à gauche : le nom du document et la version n'étaient plus lisibles sous les boutons flottants « Affichage » et « Retour en haut ».
 - Erreurs de lecture : le message nomme la table refusée (« table X : Blocked by table read access rules »), pour repérer la règle d'accès à compléter.
 - La table des accès s'appelle désormais `Acces` (elle dépasse les seuls ERS) : le widget la lit sous ce nom, avec repli sur l'ancien `Acces_ERS`.
 - Rôles dans `Acces_ERS.Role` : `CDO` et `IEN` donnent l'affichage complet (les IEN, rôle Lecteur dans Grist, restent en lecture seule), `PIAL` donne l'affichage complet sans le module « Vœux ULIS n+1 » (bloc masqué et accès refusé), `ERS` ou valeur vide le seul espace ERS.
