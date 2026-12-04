@@ -349,6 +349,8 @@ export function typeEtab(brut, libelle = '') {
 /** Libellé d'établissement : n'ajoute la commune que si le libellé ne contient ni elle, ni déjà une parenthèse. */
 export function libelleEtab(base, commune) {
   let b = String(base || '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  // Code UAI en tête (« 0310001A - Collège X ») : il gêne la lecture et le tri, on ne garde que le nom
+  b = b.replace(/^\d{7}[A-Za-z]\s*[-–:·]?\s*/, '') || b;
   // « NOM (TOULOUSE) (Toulouse) » : la dernière parenthèse répète la précédente -> une seule
   const dbl = /\(([^()]*)\)\s*\(([^()]*)\)$/.exec(b);
   if (dbl && normSearch(dbl[1]) === normSearch(dbl[2])) b = b.slice(0, dbl.index + dbl[1].length + 2);
