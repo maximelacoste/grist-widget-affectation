@@ -1,7 +1,6 @@
 # Changelog
 
 ## [Non publié]
-- Affectation à date d'effet future : l'affectation est enregistrée (anticipée) et le message devient une information (« elle prendra effet le … ; recochez la case à partir de cette date ») au lieu d'un avertissement « Corrigez la scolarité ».
 - Alertes ERS : le destinataire lit le nom de l'ERS et son secteur (« repris par Prénom Nom (secteur 012) ») au lieu de l'adresse e-mail. Colonne facultative `Demandeur` de `Alertes_ERS`, calculée par Grist depuis la table `Acces` ; sans elle, l'adresse reste affichée.
 - Pied de page : les informations de diagnostic (accès reconnu, durées de lecture) ne s'affichent plus que si l'URL du widget contient `?diag=1`.
 - Espace ERS : la liste « hors de mes secteurs » ne compte plus un vœu dont l'élève n'est pas lisible (établissement affiché sans aucun élève).

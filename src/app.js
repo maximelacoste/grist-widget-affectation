@@ -2846,9 +2846,7 @@ async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {})
       en_attente: ['info', 'Une demande était déjà en attente : rien de plus à faire.'],
       envoyee: ['warning', 'Une demande a déjà été envoyée pour cet élève et cet établissement : elle n\'a pas été renvoyée.'],
       absente: ['warning', `La table ${T_ENVOI} est introuvable : la demande n'a pas été enregistrée.`],
-      incomplete: /dans le futur/i.test(r.raison || '')
-        ? ['info', `Affectation anticipée${(/\((\d{2}\/\d{2}\/\d{4})\)/.exec(r.raison) || [])[1] ? ` : elle prendra effet le ${/\((\d{2}\/\d{2}\/\d{4})\)/.exec(r.raison)[1]}` : ''}. La demande à la Division scolaire n'est pas encore possible : recochez la case à partir de cette date.`]
-        : ['warning', r.raison
+      incomplete: ['warning', r.raison
         ? `Demande non envoyée : ${r.raison}. Corrigez la scolarité puis recochez la case.`
         : `Demande non envoyée : il manque ${r.manque.join(', ')}. Complétez le dossier puis recochez la case.`],
     }[r.statut];
@@ -4831,7 +4829,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zl';
+const VERSION_APP = '20261204zk';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
