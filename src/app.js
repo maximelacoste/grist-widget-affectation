@@ -3634,7 +3634,14 @@ function rendreSecteur() {
     sc.carteObj.surligner(id, { recentrer: false });
     remplirPanneau();
   };
-  if (sc.carte && !sc.carteObj) sc.carteObj = creerCarte({ hauteur: '72vh', etiquette: 'Carte des dispositifs ULIS', onChoix: (id) => state.secteur && state.secteur.choisirEtab && state.secteur.choisirEtab(id) });
+  if (sc.carte && !sc.carteObj) sc.carteObj = creerCarte({ hauteur: '72vh', etiquette: 'Carte des dispositifs ULIS', onChoix: (id) => state.secteur && state.secteur.choisirEtab && state.secteur.choisirEtab(id), onFond: () => state.secteur && state.secteur.fermerFiche && state.secteur.fermerFiche() });
+  // Un clic sur le fond de carte referme la fiche, qui sinon gênerait la navigation
+  sc.fermerFiche = () => {
+    if (sc.choisi === null || sc.choisi === undefined) return;
+    sc.choisi = null;
+    sc.carteObj.surligner(null, { recentrer: false });
+    remplirPanneau();
+  };
   sc.choisirEtab = choisirEtab; // la carte est conservée d'un rendu à l'autre : elle appelle toujours le rendu courant
   const blocCarte = sc.carte && liste.length
     ? h(

@@ -24,7 +24,7 @@ function el(tag, props = {}, ...kids) {
  * `onDeplace()` quand l'utilisateur a déplacé la carte (souris, doigt ou flèches du clavier).
  * Options de `definirPoints` : `depart` (autre point de départ de la recherche, repéré par ◎) et `garderVue` (ne pas recadrer).
  */
-export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' } = {}) {
+export function creerCarte({ hauteur = 360, onChoix, onDeplace, onFond, etiquette = 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' } = {}) {
   const scene = el('div', { class: 'carte-scene' });
   const zoomPlus = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line', title: 'Rapprocher', onclick: () => zoomer(1) }, 'Rapprocher');
   const zoomMoins = el('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-icon-subtract-line', title: 'Éloigner', onclick: () => zoomer(-1) }, 'Éloigner');
@@ -162,6 +162,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, etiquette = 'Car
     racine.classList.remove('carte--deplace');
     rendre();
     if (Math.abs(dx) + Math.abs(dy) > 3) onDeplace?.();
+    else onFond?.(); // simple clic sur le fond de carte (hors repère et boutons)
   };
   racine.addEventListener('pointerdown', (ev) => {
     if (ev.target.closest('button') || ev.button > 0) return; // un glisser resté en suspens est simplement remplacé
