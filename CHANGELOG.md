@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Vœux (espace ERS) : la page d'un établissement s'ouvre même quand une table liée est fermée par une règle d'accès (ex. `Coordos`) ; l'information correspondante est simplement omise au lieu de bloquer avec « Blocked by table read access rules ».
 - Pied de page aligné à gauche : le nom du document et la version n'étaient plus lisibles sous les boutons flottants « Affichage » et « Retour en haut ».
 - Erreurs de lecture : le message nomme la table refusée (« table X : Blocked by table read access rules »), pour repérer la règle d'accès à compléter.
 - La table des accès s'appelle désormais `Acces` (elle dépasse les seuls ERS) : le widget la lit sous ce nom, avec repli sur l'ancien `Acces_ERS`.

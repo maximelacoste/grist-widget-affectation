@@ -2992,7 +2992,7 @@ const INFOS_UAI = [
   { re: /direct|chef/i, libelle: "Directeur ou chef d'établissement" },
 ];
 
-async function valeurColonne(col, v) {
+async function valeurColonne(col, v, { nullSiIllisible = false } = {}) {
   if (v === null || v === undefined || v === '') return '';
   if (isInvalidCell(v)) return cellText(v);
   const t = col.type || '';
@@ -3001,7 +3001,9 @@ async function valeurColonne(col, v) {
   if (t.startsWith('Ref:') || t.startsWith('RefList:')) {
     const ids = (Array.isArray(v) ? v : [v]).filter((x) => typeof x === 'number');
     if (!ids.length) return '';
-    const tab = await lireTable(t.slice(t.indexOf(':') + 1));
+    // table liée fermée par une règle d'accès (ex. Coordos pour un ERS) : la valeur n'est pas affichée, la page reste ouverte
+    const tab = await lireTable(t.slice(t.indexOf(':') + 1)).catch(() => null);
+    if (!tab) return nullSiIllisible ? null : '';
     const vis = state.colById.get(col.visibleCol)?.colId;
     return ids.map((id) => {
       const i = tab.id.indexOf(id);
@@ -3022,18 +3024,21 @@ async function infosEtab(etabId) {
   for (const { col, libelle } of INFOS_ETAB) {
     const c = colDe(col);
     // une formule en erreur n'a rien à montrer : la ligne est omise plutôt qu'affichée « erreur AttributeError »
-    if (c && !isFormulaError(t[col][i])) infos.push({ libelle, valeur: await valeurColonne(c, t[col][i]) });
+    if (c && !isFormulaError(t[col][i])) {
+      const valeur = await valeurColonne(c, t[col][i], { nullSiIllisible: true });
+      if (valeur !== null) infos.push({ libelle, valeur }); // null : table liée illisible pour cet utilisateur, la ligne est omise
+    }
   }
   let coords = 0;
   const uai = colDe('Uai');
   if (uai && (uai.type || '').startsWith('Ref:')) {
     const tableUai = uai.type.slice(4);
-    const tabU = await lireTable(tableUai);
+    const tabU = await lireTable(tableUai).catch(() => null); // fermée par une règle d'accès : pas de coordonnées, mais la page s'ouvre
     const refId = t.Uai[i];
-    const j = typeof refId === 'number' ? tabU.id.indexOf(refId) : -1;
+    const j = tabU && typeof refId === 'number' ? tabU.id.indexOf(refId) : -1;
     const colsU = [...state.colById.values()].filter((c) => c.tableId === tableUai).sort((x, y) => x.pos - y.pos);
     const pris = new Set();
-    for (const { re, libelle } of INFOS_UAI) {
+    for (const { re, libelle } of tabU ? INFOS_UAI : []) {
       const c = colsU.find((x) => !pris.has(x.colId) && tabU[x.colId] && x.type !== 'Attachments' && re.test(`${x.colId} ${x.label || ''}`));
       if (!c) continue;
       pris.add(c.colId);
@@ -4657,7 +4662,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204g';
+const VERSION_APP = '20261204h';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
