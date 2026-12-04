@@ -2331,7 +2331,9 @@ function combobox({ id, label, options, value, hint = '', placeholder = 'Recherc
     }
   });
 
-  if (compact) window.addEventListener('scroll', close, true);
+  // Le défilement de la page referme la liste (elle est en position fixe) ; celui de la liste elle-même (molette, barre) ne la referme pas.
+  if (compact) window.addEventListener('scroll', (e) => { if (e.target !== list && !list.contains(e.target)) close(); }, true);
+  list.addEventListener('mousedown', (e) => e.preventDefault()); // la barre de défilement de la liste ne retire pas le focus du champ
   const racine = h(
     'div',
     { class: compact ? 'fr-input-group combo combo-compact' : 'fr-input-group combo fr-mb-2w' },
@@ -4693,7 +4695,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204p';
+const VERSION_APP = '20261204q';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

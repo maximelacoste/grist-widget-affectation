@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Listes de choix des tableaux (vœu vers un autre établissement) : la liste se fait défiler à la molette ou à la barre sans se refermer ; seul le défilement de la page la ferme.
 - Navigation (« Revenir à… ») : la barre reste visible en haut quand on fait défiler une longue page (vœux d'un établissement, listes).
 - Vœux : les messages de validation s'affichent juste au-dessus du bouton (visibles en bas de liste) ; le bouton n'est plus grisé : sans modification, il l'explique au lieu de ne rien faire.
 - Démarrage : message d'avancement et barre de progression (5 étapes), et lecture en parallèle des tables nécessaires (scolarité, accès, vœux, suivis) pour raccourcir l'attente.
