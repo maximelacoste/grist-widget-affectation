@@ -2521,28 +2521,7 @@ async function majEnvoiForm(eleveId) {
   } else {
     note.textContent = "La demande part avec le prochain envoi groupé, une fois l'affectation enregistrée et si le dossier est complet.";
   }
-  appliquerDateFuture();
 }
-
-/** Date d'effet à venir : l'affectation s'enregistre à l'avance (pas de rupture de scolarité), mais la demande à la Division scolaire ne peut pas partir avant cette date. */
-function appliquerDateFuture() {
-  const case_ = $('#s-ds');
-  const note = $('#s-ds-etat');
-  const iso = $('#s-date') ? $('#s-date').value : '';
-  if (!case_ || !note) return;
-  if (iso && iso > new Date().toISOString().slice(0, 10)) {
-    case_.checked = false;
-    case_.disabled = true;
-    case_.dataset.futur = '1';
-    note.textContent = `Date d'effet à venir (${formatDateFr(iso)}) : l'affectation est enregistrée à l'avance, mais la demande à la Division scolaire ne peut pas partir avant cette date. Revenez cocher cette case ce jour-là.`;
-  } else if (case_.dataset.futur) {
-    delete case_.dataset.futur;
-    case_.disabled = false;
-    if (state.eleve) majEnvoiForm(state.eleve.id);
-  }
-}
-document.addEventListener('change', (ev) => { if (ev.target && ev.target.id === 's-date') appliquerDateFuture(); });
-document.addEventListener('input', (ev) => { if (ev.target && ev.target.id === 's-date') appliquerDateFuture(); });
 
 // Destinataires écrits par le widget sur la ligne d'envoi (colonnes Dest_email et Cc_email) :
 // - Division scolaire : table Config_ULISse (Cle, Valeur), ligne « division_scolaire_email » (la future page de config éditera cette table) ;
@@ -2849,9 +2828,7 @@ async function ecrireAffectation(fields, { envoyerDS = false, etabId = 0 } = {})
     renderScolList();
     const base = !fields ? '' : modif ? 'Affectation modifiée.' : 'Affectation enregistrée.';
     if (!envoyerDS) {
-      const dEffet = fields && typeof fields[COL.dateEffet] === 'number' ? secToIso(fields[COL.dateEffet]) : '';
-      if (base && dEffet && dEffet > new Date().toISOString().slice(0, 10)) notify('info', `${base} Elle prendra effet le ${formatDateFr(dEffet)} : la demande à la Division scolaire ne pourra partir qu'à partir de cette date.`);
-      else notify('success', base);
+      notify('success', base);
       return;
     }
     let r;
@@ -4854,7 +4831,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zm';
+const VERSION_APP = '20261204zl';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
