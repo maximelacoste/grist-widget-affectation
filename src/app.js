@@ -333,11 +333,13 @@ async function loadMeta() {
  */
 const CACHE_MS = 30000;
 const cache = new Map();
+const durees = new Map(); // table -> secondes de lecture (diagnostic du temps de chargement, affiché en pied de page)
 function lireTable(tableId) {
   const hit = cache.get(tableId);
   if (hit && Date.now() - hit.ts < CACHE_MS) return hit.promise;
   // L'erreur nomme la table : « Blocked by table read access rules » seul ne dit pas laquelle est refusée
-  const promise = grist.docApi.fetchTable(tableId).catch((err) => {
+  const debut = Date.now();
+  const promise = grist.docApi.fetchTable(tableId).then((r) => { durees.set(tableId, (Date.now() - debut) / 1000); return r; }, (err) => { throw err; }).catch((err) => {
     throw new Error(`table ${tableId} : ${err && err.message ? err.message : err}`);
   });
   cache.set(tableId, { ts: Date.now(), promise });
@@ -4732,7 +4734,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204r';
+const VERSION_APP = '20261204s';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4803,6 +4805,7 @@ async function init() {
   appliquerLectureSeule();
   await afficherBandeauTest();
   // L'accueil reste masqué tant que l'accès n'est pas reconnu : un ERS ne doit jamais le voir passer avant sa page.
+  const t0 = Date.now();
   document.body.classList.add('app-chargement');
   $('#notice').after(h('div', { id: 'chargement', class: 'fr-mt-4w', role: 'status' }, h('p', { id: 'chargement-texte', class: 'fr-text--sm fr-mb-1w' }, 'Chargement…'), h('progress', { id: 'chargement-barre', class: 'barre-chargement', max: '5', value: '0' })));
   goto(1, { focus: false });
@@ -4825,7 +4828,8 @@ async function init() {
     const pied = document.getElementById('pied-info');
     if (pied) pied.textContent += ` · Accès : ${state.accesInfo || 'non lu'} ; rôle ${state.role || 'non reconnu'} ; ${state.ers ? 'espace ERS' : 'affichage complet'}`;
     if (state.ers) await openErsAccueil({ focus: false });
-    else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
+    if (pied) pied.textContent += ` · Lecture (s) : ${[...durees].map(([t, d]) => `${t} ${d.toFixed(1)}`).join(', ')} ; total ${((Date.now() - t0) / 1000).toFixed(1)}`;
+    if (state.ers) { /* déjà traité */ } else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
   } catch (err) {
     notify('error', `Initialisation impossible : ${err.message}`);
   } finally {

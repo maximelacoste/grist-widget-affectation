@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Pied de page : durée de lecture de chaque table et durée totale du chargement, pour repérer ce qui ralentit le démarrage.
 - Vœux : le menu des établissements ne propose que le bon type selon le niveau n+1 (écoles pour un élève d'élémentaire hors CM2, collèges pour un collégien hors 3e ; CM2 et 3e suivent le maintien ou le passage choisi) et la validation refuse un vœu d'un autre type.
 - Listes de choix : un clic dans le champ efface le choix affiché pour permettre la recherche ; sans nouveau choix, il revient en quittant le champ.
 - Listes de choix des tableaux (vœu vers un autre établissement) : la liste se fait défiler à la molette ou à la barre sans se refermer ; seul le défilement de la page la ferme.
