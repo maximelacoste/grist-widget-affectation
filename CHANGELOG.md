@@ -2,6 +2,7 @@
 
 ## [Non publié]
 
+- Rôles dans `Acces_ERS.Role` : `CDO` et `IEN` donnent l'affichage complet (les IEN, rôle Lecteur dans Grist, restent en lecture seule), `PIAL` donne l'affichage complet sans le module « Vœux ULIS n+1 » (bloc masqué et accès refusé), `ERS` ou valeur vide le seul espace ERS.
 - Espace ERS : colonne facultative `Role` dans `Acces_ERS`. Une ligne dont le rôle commence par « CDO » (ou coordo, admin) donne l'affichage complet même quand elle est la seule visible (collègues CDO sous règle d'accès par ligne). Sans la colonne, comportement inchangé.
 - Carte des dispositifs : un clic sur le fond de la carte (hors repère) referme la fiche ouverte par un repère, qui gênait la navigation. Un glisser ne la ferme pas.
 - Page de l'ERS : plus d'espace au-dessus des rubriques « Nouveaux élèves et élèves hors secteur » et « Mon accusé ».

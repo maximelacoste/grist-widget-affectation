@@ -3509,6 +3509,10 @@ async function chargerSecteur({ voeux = false, carte = false } = {}) {
 }
 
 async function openSecteur(retour = retourAccueil(), { garder = false, voeux = false, carte = false } = {}) {
+  if (voeux && state.role === 'pial') {
+    notify('info', "Les vœux ULIS n+1 ne sont pas accessibles avec votre profil.");
+    return;
+  }
   if (state.edition) return gardeSortie(() => openSecteur(retour, { garder, voeux, carte }));
   clearNotice();
   let data;
@@ -4364,7 +4368,9 @@ async function chargerAccesErs() {
   else if (t.id.length === 1) i = 0;
   if (i < 0) return null;
   // Colonne facultative `Role` : une ligne marquée « CDO » (ou coordonnateur, administrateur) donne l'affichage complet, même seule visible
-  if (t.Role && /^(cdo|coordo|admin)/i.test(cellText(t.Role[i]).trim())) return null;
+  const role = t.Role ? cellText(t.Role[i]).trim().toLowerCase() : '';
+  state.role = /^(cdo|coordo|admin)/.test(role) ? 'cdo' : /^ien/.test(role) ? 'ien' : /^pial/.test(role) ? 'pial' : role ? 'ers' : '';
+  if (state.role && state.role !== 'ers') return null; // CDO, IEN, PIAL : affichage complet (lecture seule pour les IEN : rôle Lecteur dans Grist)
   const codes = new Set(String(t.Secteurs_ERS ? cellText(t.Secteurs_ERS[i]) : '').split(/[^0-9]+/).filter(Boolean).map((c) => c.padStart(3, '0')));
   return { email: String(t.Email[i]).trim(), nom: t.Nom ? cellText(t.Nom[i]).trim() : '', codes, data: null };
 }
@@ -4728,6 +4734,7 @@ async function init() {
     state.individus = toIndividus(await individus);
     state.ers = await chargerAccesErs();
     if (state.ers) await openErsAccueil({ focus: false });
+    else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
   } catch (err) {
     notify('error', `Initialisation impossible : ${err.message}`);
   }
