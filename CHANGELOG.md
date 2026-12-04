@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Affectation à date d'effet future : la demande à la Division scolaire reste possible avant la date d'effet (aucun blocage dans le widget ; la formule `Scolarite_en_cours` de `Envoi_ANESH` retient l'affectation la plus récente, future comprise).
 - Alertes ERS : le destinataire lit le nom de l'ERS et son secteur (« repris par Prénom Nom (secteur 012) ») au lieu de l'adresse e-mail. Colonne facultative `Demandeur` de `Alertes_ERS`, calculée par Grist depuis la table `Acces` ; sans elle, l'adresse reste affichée.
 - Pied de page : les informations de diagnostic (accès reconnu, durées de lecture) ne s'affichent plus que si l'URL du widget contient `?diag=1`.
 - Espace ERS : la liste « hors de mes secteurs » ne compte plus un vœu dont l'élève n'est pas lisible (établissement affiché sans aucun élève).
