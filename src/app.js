@@ -4110,6 +4110,11 @@ function validerVoeux(eleves, { ajout }) {
     notify('error', `Choisissez maintien ou passage, puis le niveau n+1 de : ${liste(sansNiveau)}.`);
     return;
   }
+  const incoherents = modifies.filter((e) => !ajout && e.cur.orient === 'reste' && e.cur.mouvement === 'passage' && sortantDe(e.niveau)); // CM2 ou 3e : le passage quitte l'établissement
+  if (incoherents.length) {
+    notify('error', `Incohérent : un élève de CM2 ou de 3e qui passe au niveau suivant ne reste pas dans son établissement (${liste(incoherents)}). Choisissez « Change d'ULIS » ou « Sort du dispositif », ou « Maintien ».`);
+    return;
+  }
   if (!modifies.length) return;
   const nomEtab = (id) => (id ? state.etabLabel.get(id) || `#${id}` : '—');
   const cols = colonnesVoeux();
@@ -4665,7 +4670,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204j';
+const VERSION_APP = '20261204k';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
