@@ -247,3 +247,5 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 
 /* Accueil masqué pendant la reconnaissance de l'accès (évite d'afficher l'accueil complet à un ERS) */
 .app-chargement #step-1 { display: none !important; }
+
+.barre-chargement { width: 100%; max-width: 30rem; height: 0.75rem; display: block; }

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Démarrage : message d'avancement et barre de progression (5 étapes), et lecture en parallèle des tables nécessaires (scolarité, accès, vœux, suivis) pour raccourcir l'attente.
 - Messages d'erreur et de confirmation : la page remonte au message quand on a défilé jusqu'au bouton de validation. Les textes d'aide des vœux nomment le bouton « Valider … » et précisent que rien n'est enregistré avant la confirmation.
 - Démarrage : l'accueil est masqué (message « Chargement… ») tant que l'accès n'est pas reconnu ; un ERS arrive directement sur sa page, sans voir l'accueil complet pendant le chargement.
 - Vœux : un élève de CM2 ou de 3e en « Reste en ULIS dans l'établissement » avec « Passage » est refusé à la validation (le passage quitte l'établissement).

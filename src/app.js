@@ -4095,6 +4095,14 @@ function rendreVoeuxEtab() {
   maj();
 }
 
+/** Écran de démarrage : message et barre d'avancement (étape sur 5). */
+function progres(n, texte) {
+  const t = document.getElementById('chargement-texte');
+  const b = document.getElementById('chargement-barre');
+  if (t) t.textContent = `${texte} (étape ${n} sur 5)`;
+  if (b) b.value = n;
+}
+
 /** Contrôles puis fenêtre de confirmation, communs à la page d'un établissement et au module d'ajout. */
 function validerVoeux(eleves, { ajout }) {
   clearNotice();
@@ -4672,7 +4680,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204m';
+const VERSION_APP = '20261204n';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -4744,7 +4752,7 @@ async function init() {
   await afficherBandeauTest();
   // L'accueil reste masqué tant que l'accès n'est pas reconnu : un ERS ne doit jamais le voir passer avant sa page.
   document.body.classList.add('app-chargement');
-  $('#notice').after(h('p', { id: 'chargement', class: 'fr-text--sm fr-hint-text fr-mt-4w', role: 'status' }, 'Chargement…'));
+  $('#notice').after(h('div', { id: 'chargement', class: 'fr-mt-4w', role: 'status' }, h('p', { id: 'chargement-texte', class: 'fr-text--sm fr-mb-1w' }, 'Chargement…'), h('progress', { id: 'chargement-barre', class: 'barre-chargement', max: '5', value: '0' })));
   goto(1, { focus: false });
   estEditeur().then((editeur) => {
     if (!editeur) accueilNavigation(); // les éditeurs connaissent l'outil : le message vise ceux qui consultent
@@ -4752,10 +4760,15 @@ async function init() {
   try {
     // Individus ne dépend pas des métadonnées : on lance sa lecture en même temps, au lieu de l'enchaîner après elles.
     const individus = lireTable(T_INDIVIDUS);
+    // Lectures lancées d'emblée, en parallèle : les étapes suivantes (accès, vœux, suivis) trouvent leur table déjà prête.
+    [T_SCOLARITE, T_ACCES, T_ACCES_ERS, T_VOEUX, T_SUIVIS_ERS].forEach((t) => lireTable(t).catch(() => {}));
+    progres(1, 'Lecture de la structure du document…');
     await loadMeta();
-    lireTable(T_SCOLARITE).catch(() => {}); // préchargée en arrière-plan : suggestions et pages dispositifs seront prêtes
+    progres(2, 'Lecture des élèves…');
     state.individus = toIndividus(await individus);
+    progres(3, 'Reconnaissance de votre accès…');
     state.ers = await chargerAccesErs();
+    progres(4, state.ers ? 'Lecture de vos établissements et de vos vœux…' : 'Préparation de l\'accueil…');
     // Ligne discrète en pied de page : comment l'accès a été reconnu (aide à diagnostiquer un affichage inattendu)
     const pied = document.getElementById('pied-info');
     if (pied) pied.textContent += ` · Accès : ${state.accesInfo || 'non lu'} ; rôle ${state.role || 'non reconnu'} ; ${state.ers ? 'espace ERS' : 'affichage complet'}`;
