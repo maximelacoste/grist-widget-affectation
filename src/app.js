@@ -123,6 +123,8 @@ function notify(kind, text) {
   box.replaceChildren(
     h('div', { class: `fr-alert fr-alert--${kind} fr-alert--sm fr-mb-2w`, role: kind === 'error' ? 'alert' : 'status' }, h('p', {}, text)),
   );
+  // Le message est en haut de page : si on a défilé jusqu'en bas (bouton de validation), on y remonte pour qu'il soit vu.
+  if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 const clearNotice = () => $('#notice').replaceChildren();
 
@@ -4032,7 +4034,7 @@ async function openVoeuxEtab(etabId, retour) {
       'div',
       { class: 'fr-stepper' },
       h('h1', { class: 'fr-stepper__title', id: 'h-voeux', tabindex: '-1' }, `Vœux ULIS n+1 : ${label}`),
-      h('p', { class: 'fr-stepper__details' }, `Élèves présents d'après leur affectation en cours, pour la rentrée ${anneeCible()}. Renseignez chaque élève, puis validez une seule fois pour tout l'établissement.`),
+      h('p', { class: 'fr-stepper__details' }, `Élèves présents d'après leur affectation en cours, pour la rentrée ${anneeCible()}. Renseignez chaque élève, puis cliquez une seule fois sur le bouton « Valider les vœux de l'établissement », en bas de la liste : tous les vœux modifiés sont alors enregistrés d'un coup, après une confirmation. Rien n'est enregistré avant.`),
     ),
     h(
       'nav',
@@ -4246,7 +4248,7 @@ async function openAjoutEleves(retour) {
       'div',
       { class: 'fr-stepper' },
       h('h1', { class: 'fr-stepper__title', id: 'h-ajout', tabindex: '-1' }, `Nouveaux élèves et élèves hors secteur (rentrée ${anneeCible()})`),
-      h('p', { class: 'fr-stepper__details' }, "Élèves pas encore en ULIS, ou venant d'un autre dispositif : chaque élève ajouté s'inscrit sous le précédent, avec le vœu d'établissement à saisir. Validez une seule fois pour tous."),
+      h('p', { class: 'fr-stepper__details' }, "Élèves pas encore en ULIS, ou venant d'un autre dispositif : chaque élève ajouté s'inscrit sous le précédent, avec le vœu d'établissement à saisir. Cliquez une seule fois sur le bouton « Valider les élèves ajoutés », en bas de la liste : tous les élèves sont alors enregistrés d'un coup, après une confirmation. Rien n'est enregistré avant."),
     ),
     h(
       'nav',
@@ -4670,7 +4672,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204l';
+const VERSION_APP = '20261204m';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
