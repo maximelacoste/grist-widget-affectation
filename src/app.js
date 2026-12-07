@@ -3987,11 +3987,11 @@ function fabriqueLigneVoeux(ctx) {
       ctx.maj();
     };
     // Saisie de gauche à droite : chaque choix reste bloqué (avec une explication au survol) tant que le précédent n'est pas fait.
-    const bloquer = (el, bloque, base, raison) => {
+    const bloquer = (el, bloque, base) => {
       if (!el) return;
-      const cibles = el.matches('input,select') ? [el] : [...el.querySelectorAll('input,select')];
+      const cibles = el.matches('input,select,textarea') ? [el] : [...el.querySelectorAll('input,select,textarea')];
       cibles.forEach((c) => { c.disabled = base || bloque; });
-      el.title = bloque && !base ? raison : '';
+      el.style.visibility = bloque && !base ? 'hidden' : ''; // invisible (la mise en page ne bouge pas) tant que le choix précédent n'est pas fait
     };
     const chaine = () => {
       const aNiveau = Boolean(e.cur.niveau1);
@@ -4021,7 +4021,7 @@ function fabriqueLigneVoeux(ctx) {
       if ((v === 'Non') !== (avant === 'Non') && ctx.rerender) ctx.rerender(`${pre}-notif-${NOTIF_VALEURS.indexOf(v)}`);
       else ctx.maj();
     }, ro) : null;
-    const rem = aRem ? h('input', { class: 'fr-input', id: `${pre}-rem`, type: 'text', autocomplete: 'off', value: e.cur.remarques || '', 'aria-label': `Remarques pour ${nom}`, disabled: ro }) : null;
+    const rem = aRem ? h('textarea', { class: 'fr-input', id: `${pre}-rem`, rows: 3, autocomplete: 'off', style: 'min-width: 20rem; width: 100%; resize: vertical;', 'aria-label': `Remarques pour ${nom}`, disabled: ro }, e.cur.remarques || '') : null;
     if (rem) rem.addEventListener('input', () => { e.cur.remarques = rem.value; ctx.maj(); });
     if (!ctx.ajout) { v1.hidden = e.cur.orient !== 'change'; texteReste.hidden = e.cur.orient !== 'reste'; }
     chaine();
@@ -4434,6 +4434,38 @@ function ajouterEleveAjout(row) {
   notify(autre ? 'warning' : 'success', autre ? `${`${row.nom} ${row.prenom}`.trim()} figure déjà dans la liste d'un autre ERS (${ex.saisiPar}) : il en sera alerté à la validation.` : `${`${row.nom} ${row.prenom}`.trim()} ajouté : choisissez son vœu et son niveau n+1 puis validez.`);
 }
 
+/** Crée la fiche d'un élève sans information (nom, prénom, date de naissance) puis l'ajoute à la liste ; reprend une fiche identique si elle existe. */
+async function creerFicheEtAjouter() {
+  const zone = $('#ajout-creer');
+  clearFieldErrors(zone);
+  const nom = ($('#cr-nom').value || '').trim();
+  const prenom = ($('#cr-prenom').value || '').trim();
+  const iso = $('#cr-ddn').value;
+  let ok = true;
+  if (!nom) { setFieldError('cr-nom', 'Le nom est obligatoire.'); ok = false; }
+  if (!prenom) { setFieldError('cr-prenom', 'Le prénom est obligatoire.'); ok = false; }
+  if (!iso || isoToSec(iso) === null) { setFieldError('cr-ddn', 'La date de naissance est obligatoire.'); ok = false; }
+  if (!ok) return;
+  try {
+    await refreshIndividus();
+    const existant = state.individus.find((r) => r.cle === cle(nom, prenom, iso));
+    if (existant) {
+      notify('info', `La fiche de ${`${existant.nom} ${existant.prenom}`.trim()} existe déjà : elle est reprise.`);
+      ajouterEleveAjout(existant);
+      return;
+    }
+    viderCache();
+    const res = await grist.docApi.applyUserActions([['AddRecord', T_INDIVIDUS, null, { Nom: nom.toUpperCase(), Prenom: prenom, Date_de_naissance: isoToSec(iso) }]]);
+    viderCache();
+    await refreshIndividus();
+    const cree = state.individus.find((r) => r.id === (res.retValues || [])[0]) || state.individus.find((r) => r.cle === cle(nom, prenom, iso));
+    if (!cree) throw new Error("la fiche créée est introuvable");
+    ajouterEleveAjout(cree);
+  } catch (err) {
+    notify('error', `Création de la fiche impossible : ${err.message}`);
+  }
+}
+
 function rendreAjout() {
   const a = state.ajout;
   const modeErs = Boolean(state.ers);
@@ -4463,6 +4495,16 @@ function rendreAjout() {
       h('label', { class: 'fr-label', for: 'ajout-secteur', title: 'Limite le menu des vœux aux établissements de votre secteur' }, 'Établissement de mon secteur', h('span', { class: 'fr-hint-text' }, 'Décochez pour proposer tous les établissements du département.'))),
     h('h2', { class: 'fr-h6' }, 'Rechercher un élève'),
     h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'ajout-q' }, 'Nom, prénom ou année de naissance', h('span', { class: 'fr-hint-text' }, 'Les suggestions apparaissent dès 2 caractères ; un clic sur une suggestion ajoute l’élève sous les précédents.')), h('div', { class: 'fr-input-wrap fr-icon-search-line' }, h('input', { class: 'fr-input', id: 'ajout-q', type: 'text', autocomplete: 'off' }))),
+    h('details', { class: 'fr-mt-2w', id: 'ajout-creer' },
+      h('summary', { class: 'fr-link', title: "Pour un élève qui va être notifié ULIS et dont vous n'avez aucune information : créer sa fiche" }, "L'élève n'a pas de fiche : la créer"),
+      h('div', { class: 'fr-mt-2w' },
+        h('p', { class: 'fr-hint-text' }, "Pour un élève qui va être notifié ULIS à la rentrée et dont on n'a pas d'information : saisissez son identité. Si une fiche identique existe déjà, elle est reprise au lieu d'en créer une autre."),
+        h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-nom' }, 'Nom'), h('input', { class: 'fr-input', id: 'cr-nom', type: 'text', autocomplete: 'off' })),
+        h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-prenom' }, 'Prénom'), h('input', { class: 'fr-input', id: 'cr-prenom', type: 'text', autocomplete: 'off' })),
+        h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-ddn' }, 'Date de naissance'), h('input', { class: 'fr-input', id: 'cr-ddn', type: 'date' })),
+        h('button', { type: 'button', class: 'fr-btn fr-btn--secondary bouton-ecriture', id: 'btn-creer-fiche', title: "Créer la fiche de l'élève (ou reprendre celle qui existe) et l'ajouter à la liste ci-dessous", onclick: creerFicheEtAjouter }, 'Créer la fiche et ajouter'),
+      ),
+    ),
     noteColonnesVoeux(),
     a.eleves.length === 0
       ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mt-2w' }, h('p', {}, "Aucun élève ajouté pour l'instant."))
@@ -4844,7 +4886,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207a';
+const VERSION_APP = '20261207b';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

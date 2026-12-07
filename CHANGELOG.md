@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Non publié]
+- Page de saisie des vœux : les choix de droite sont invisibles (et non plus grisés) tant que le choix précédent n'est pas fait ; le champ Remarques est agrandi (zone de texte de 3 lignes, redimensionnable).
+- Page « Nouveaux élèves et élèves hors secteur » : section « L'élève n'a pas de fiche : la créer » (nom, prénom, date de naissance) qui crée la fiche dans `Individus` (ou reprend la fiche identique) et l'ajoute à la liste. Demande le droit de création sur `Individus` pour les ERS.
 - Espace ERS : plus de « null » affiché à l'accueil quand il n'y a ni alerte ni établissement hors secteur.
 - Affectation : une alerte (non bloquante) signale sous le champ « Date d'effet », puis après l'enregistrement, quand la date d'effet est différente de la date du jour.
 - Affectation à date d'effet future : la demande à la Division scolaire reste possible avant la date d'effet (aucun blocage dans le widget ; la formule `Scolarite_en_cours` de `Envoi_ANESH` retient l'affectation la plus récente, future comprise).
