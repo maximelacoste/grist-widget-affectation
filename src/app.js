@@ -4727,14 +4727,14 @@ function gereParErs(etabId, eleveId) {
   return Boolean((e && state.ers.codes.has(e.ers)) || state.ers.data.suivis.has(eleveId));
 }
 
-/** Diagnostic (?diag=1) : parmi les élèves présents en ULIS (hors sortants), combien n'ont pas de responsables ou pas d'adresse. */
+/** Diagnostic (?diag=1) : parmi les élèves présents en ULIS (CM2 et 3e compris : ils ont aussi un vœu), combien n'ont pas de responsables ou pas d'adresse. */
 async function comptesContacts() {
   const [tScol] = await Promise.all([lireTable(T_SCOLARITE), refreshIndividus()]);
   const parId = new Map(state.individus.map((r) => [r.id, r]));
   const todayIso = new Date().toISOString().slice(0, 10);
   let total = 0, sansAdresse = 0, sansResp = 0, sansLesDeux = 0, illisible = 0;
   for (const x of statutsEleves(lignesDe(tScol), todayIso, SITUATION_PAR_DEFAUT)) {
-    if (x.statut !== 'present' || (x.ligne.niveau && sortantDe(x.ligne.niveau))) continue;
+    if (x.statut !== 'present') continue;
     const r = parId.get(x.eleve);
     if (!r) continue;
     total += 1;
@@ -4745,7 +4745,7 @@ async function comptesContacts() {
     if (resp) sansResp += 1;
     if (adr && resp) sansLesDeux += 1;
   }
-  return ` · Contacts : ${total} élèves présents (hors sortants) ; sans adresse ${sansAdresse} ; sans responsables ${sansResp} ; sans l'un ni l'autre ${sansLesDeux}${illisible ? ` ; colonnes illisibles ${illisible}` : ''}`;
+  return ` · Contacts : ${total} élèves présents ; sans adresse ${sansAdresse} ; sans responsables ${sansResp} ; sans l'un ni l'autre ${sansLesDeux}${illisible ? ` ; colonnes illisibles ${illisible}` : ''}`;
 }
 
 async function openErsAccueil({ focus = true } = {}) {
@@ -5038,7 +5038,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207q';
+const VERSION_APP = '20261207r';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

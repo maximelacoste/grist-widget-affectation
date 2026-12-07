@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Non publié]
-- Diagnostic (`?diag=1`) : nombre d'élèves présents en ULIS (hors sortants) sans adresse, sans responsables, ou sans l'un ni l'autre.
+- Diagnostic (`?diag=1`) : nombre d'élèves présents en ULIS (CM2 et 3e compris) sans adresse, sans responsables, ou sans l'un ni l'autre.
 - Ligne élève des tableaux de vœux : plus de marge en haut et à gauche du nom.
 - Ligne responsables/adresse : plus de marge en haut et à gauche du premier mot.
 - Ligne responsables/adresse : « non renseigné » reste sur la même ligne avec une puce rouge ; bandeau d'incitation à vérifier et compléter responsables légaux et adresses sur l'accueil et la page des vœux de l'ERS, pendant 5 consultations (masquable).
