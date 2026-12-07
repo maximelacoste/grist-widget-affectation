@@ -249,5 +249,15 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 
 .barre-chargement { width: 100%; max-width: 30rem; height: 0.75rem; display: block; }
 
-/* Responsables et adresse sous la ligne d'un élève (page de saisie des vœux) */
-.ligne-contact td { padding-top: 0; border-top: 0; background: var(--background-alt-grey, #f6f6f6); }
+/* Responsables et adresse sous la ligne d'un élève (page de saisie des vœux) :
+   la ligne de l'élève n'a pas de filet en bas, la ligne d'information est claire, bordée à gauche, et un filet net la sépare de l'élève suivant */
+.ligne-avec-contact > td { background-image: none; }
+.ligne-contact > td {
+  padding-top: 0.25rem;
+  padding-bottom: 0.75rem;
+  background-image: none;
+  background-color: var(--background-default-grey, #fff);
+  color: var(--text-default-grey, #3a3a3a);
+  box-shadow: inset 4px 0 0 var(--border-default-grey, #ddd), inset 0 -2px 0 var(--border-plain-grey, #929292);
+}
+.ligne-contact strong { color: var(--text-title-grey, #161616); }

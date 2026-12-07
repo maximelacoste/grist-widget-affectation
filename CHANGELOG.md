@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux : la ligne responsables/adresse est plus claire et lisible, bordée à gauche, sans filet entre elle et son élève, avec un filet net avant l'élève suivant.
 - Vœux : repasser Maintien/Passage ou Orientation sur « Non saisi » n'efface plus le niveau, le vœu ni les remarques déjà saisis sur la ligne.
 - Vœux, nouveaux élèves : repasser de « Non » à « Non saisi » ou « Oui » rend le niveau, le maintien/passage et le vœu déjà saisis au lieu de vider la ligne.
 - Page de saisie des vœux : sous chaque élève, ses responsables et son adresse, avec « Corriger » ou « Compléter » si absents ou erronés. La correction est enregistrée dans les colonnes manuelles d'`Individus` et laisse une alerte `correction` dans `Alertes_ERS` pour la CDO. Rien n'est affiché tant que ces colonnes ne sont pas lisibles pour l'ERS (règles d'accès).
