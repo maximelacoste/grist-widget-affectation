@@ -4919,6 +4919,8 @@ async function chargerExclus() {
 /* ------------------------------------------------------------------ */
 const dateHeureFr = (sec) => (typeof sec === 'number' && sec > 0 ? new Date(sec * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' }) : '');
 const TAILLE_PAGE_ACTUS = 20;
+/** Secondes depuis l'epoch d'une cellule date-heure : nombre, ou ['D', secondes, fuseau] quand la colonne est de type Any. */
+const secondesDe = (v) => (typeof v === 'number' ? v : Array.isArray(v) && v[0] === 'D' && typeof v[1] === 'number' ? v[1] : 0);
 
 /** Événements, du plus récent au plus ancien : alertes (mouvements, corrections, reprises, fiches créées) et vœux saisis (regroupés par ERS et par tranche de 30 min). */
 async function chargerActus() {
@@ -4929,7 +4931,7 @@ async function chargerActus() {
   if (tal && tal.Eleve) {
     const txt = (col, i) => (tal[col] ? cellText(tal[col][i]).trim() : '');
     tal.id.forEach((id, i) => {
-      const date = tal.Date_alerte && typeof tal.Date_alerte[i] === 'number' ? tal.Date_alerte[i] : 0;
+      const date = tal.Date_alerte ? secondesDe(tal.Date_alerte[i]) : 0;
       const type = txt('Type', i) || (txt('Ers_origine', i) ? 'reprise' : '');
       const par = txt('Demandeur', i) || txt('Ers_demandeur', i) || 'Un utilisateur';
       const nom = nomEleve(tal.Eleve[i]);
@@ -4945,7 +4947,7 @@ async function chargerActus() {
   }
   if (tv && tv.Eleve && tv.Date_saisie) {
     const cible = String(anneeCible());
-    const lignes = tv.id.map((id, i) => ({ date: typeof tv.Date_saisie[i] === 'number' ? tv.Date_saisie[i] : 0, par: tv.Saisi_par ? cellText(tv.Saisi_par[i]).trim() : '', nom: tv.Saisi_par_nom ? cellText(tv.Saisi_par_nom[i]).trim() : '', eleve: tv.Eleve[i], annee: tv.Annee_cible ? String(tv.Annee_cible[i]).trim() : cible }))
+    const lignes = tv.id.map((id, i) => ({ date: secondesDe(tv.Date_saisie[i]), par: tv.Saisi_par ? cellText(tv.Saisi_par[i]).trim() : '', nom: tv.Saisi_par_nom ? cellText(tv.Saisi_par_nom[i]).trim() : '', eleve: tv.Eleve[i], annee: tv.Annee_cible ? String(tv.Annee_cible[i]).trim() : cible }))
       .filter((l) => l.date && l.annee === cible).sort((a, b) => a.date - b.date);
     const clore = (g) => {
       const noms = g.eleves.slice(0, 3).map(nomEleve).join(', ');
@@ -5173,7 +5175,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207v';
+const VERSION_APP = '20261207w';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
