@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Vœux d'un établissement : plus de marge entre le bouton « Créer sa fiche » et « Élèves attendus en plus ».
 - Accueil ERS, « Nouveaux élèves et élèves hors secteur » : la liste ne reprend plus que les élèves saisis par l'ERS lui-même (elle affichait aussi les vœux des autres ERS).
 - « Créer sa fiche » depuis un établissement : le module s'ouvre avec une liste vide (plus les dizaines d'élèves déjà ajoutés) et ramène à la liste de l'établissement après validation.
 - Bouton « Créer sa fiche » aussi sous le tableau de chaque établissement (ouvre le module d'ajout avec le formulaire déplié) ; le carré blanc devant le bouton venait de la feuille d'icônes `icons-user` non chargée.
