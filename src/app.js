@@ -4405,6 +4405,7 @@ async function chargerAjout() {
     const row = parId.get(eleveId);
     const ligne = presentsAilleurs.get(eleveId) || null;
     if (!row) continue;
+    if (state.ers && String(ex.saisiPar || '').trim().toLowerCase() !== state.ers.email.toLowerCase()) continue; // en mode ERS : seulement les élèves que j'ai moi-même saisis, pas ceux des autres ERS
     if (ligne && (secteur ? secteur.has(ligne.affectation) : ex.voeu1 === ligne.affectation)) continue; // en mode ERS : hors de mes dispositifs ; sinon : élèves dont le vœu change d'établissement
     deja.push({ row, ex, ligne });
   }
@@ -4973,7 +4974,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207i';
+const VERSION_APP = '20261207j';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
