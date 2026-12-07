@@ -4083,7 +4083,14 @@ function fabriqueLigneVoeux(ctx) {
     const notif = aNotif ? groupeRadios(`${pre}-notif`, `${nom} : sera notifié ULIS au ${dateRentree()}`, NOTIF_VALEURS.map((v) => [v, v]), e.cur.notifie, (v) => {
       const avant = e.cur.notifie;
       e.cur.notifie = v;
-      if (v === 'Non') Object.assign(e.cur, { mouvement: '', niveau1: '', voeu1: 0 });
+      // « Non » vide niveau et vœu ; on les garde de côté pour les rendre si l'ERS revient sur « Non saisi » ou « Oui »
+      if (v === 'Non') {
+        if (avant !== 'Non') e.sauveNotif = { mouvement: e.cur.mouvement, niveau1: e.cur.niveau1, voeu1: e.cur.voeu1 };
+        Object.assign(e.cur, { mouvement: '', niveau1: '', voeu1: 0 });
+      } else if (avant === 'Non' && e.sauveNotif) {
+        Object.assign(e.cur, e.sauveNotif);
+        e.sauveNotif = null;
+      }
       if ((v === 'Non') !== (avant === 'Non') && ctx.rerender) ctx.rerender(`${pre}-notif-${NOTIF_VALEURS.indexOf(v)}`);
       else ctx.maj();
     }, ro) : null;
@@ -4952,7 +4959,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207c';
+const VERSION_APP = '20261207d';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
