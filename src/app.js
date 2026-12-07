@@ -4569,9 +4569,14 @@ function rendreAjout() {
       h('label', { class: 'fr-label', for: 'ajout-secteur', title: 'Limite le menu des vœux aux établissements de votre secteur' }, 'Établissement de mon secteur', h('span', { class: 'fr-hint-text' }, 'Décochez pour proposer tous les établissements du département.'))),
     h('h2', { class: 'fr-h6' }, 'Rechercher un élève'),
     h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'ajout-q' }, 'Nom, prénom ou année de naissance', h('span', { class: 'fr-hint-text' }, 'Les suggestions apparaissent dès 2 caractères ; un clic sur une suggestion ajoute l’élève sous les précédents.')), h('div', { class: 'fr-input-wrap fr-icon-search-line' }, h('input', { class: 'fr-input', id: 'ajout-q', type: 'text', autocomplete: 'off' }))),
-    h('details', { class: 'fr-mt-2w', id: 'ajout-creer' },
-      h('summary', { class: 'fr-link', title: "Pour un élève qui va être notifié ULIS et dont vous n'avez aucune information : créer sa fiche" }, "L'élève n'a pas de fiche : la créer"),
-      h('div', { class: 'fr-mt-2w' },
+    h('div', { class: 'fr-mt-3w' },
+      h('button', { type: 'button', class: 'fr-btn fr-icon-user-add-line fr-btn--icon-left bouton-ecriture', id: 'btn-ouvrir-creer', 'aria-expanded': 'false', 'aria-controls': 'ajout-creer', title: "Pour un élève qui va être notifié ULIS et dont vous n'avez aucune information : créer sa fiche", onclick: () => {
+        const zone = $('#ajout-creer');
+        zone.hidden = !zone.hidden;
+        $('#btn-ouvrir-creer').setAttribute('aria-expanded', String(!zone.hidden));
+        if (!zone.hidden) $('#cr-nom')?.focus();
+      } }, "Élève introuvable ? Créer sa fiche"),
+      h('div', { class: 'fr-mt-2w fr-p-2w', id: 'ajout-creer', hidden: true, style: 'border: 1px solid var(--border-default-grey, #ddd);' },
         h('p', { class: 'fr-hint-text' }, "Pour un élève qui va être notifié ULIS à la rentrée et dont on n'a pas d'information : saisissez son identité. Si une fiche identique existe déjà, elle est reprise au lieu d'en créer une autre."),
         h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-nom' }, 'Nom'), h('input', { class: 'fr-input', id: 'cr-nom', type: 'text', autocomplete: 'off' })),
         h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-prenom' }, 'Prénom'), h('input', { class: 'fr-input', id: 'cr-prenom', type: 'text', autocomplete: 'off' })),
@@ -4960,7 +4965,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207f';
+const VERSION_APP = '20261207g';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

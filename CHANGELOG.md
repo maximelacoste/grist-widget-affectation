@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Ajout d'élèves : le lien discret « L'élève n'a pas de fiche » devient un bouton visible « Élève introuvable ? Créer sa fiche » qui ouvre le formulaire de création.
 - Vœux : la ligne responsables/adresse est plus claire et lisible, bordée à gauche, sans filet entre elle et son élève, avec un filet net avant l'élève suivant.
 - Vœux : repasser Maintien/Passage ou Orientation sur « Non saisi » n'efface plus le niveau, le vœu ni les remarques déjà saisis sur la ligne.
 - Vœux, nouveaux élèves : repasser de « Non » à « Non saisi » ou « Oui » rend le niveau, le maintien/passage et le vœu déjà saisis au lieu de vider la ligne.
