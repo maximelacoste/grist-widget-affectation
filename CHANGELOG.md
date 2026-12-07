@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Bouton « Créer sa fiche » aussi sous le tableau de chaque établissement (ouvre le module d'ajout avec le formulaire déplié) ; le carré blanc devant le bouton venait de la feuille d'icônes `icons-user` non chargée.
 - Ajout d'élèves : le lien discret « L'élève n'a pas de fiche » devient un bouton visible « Élève introuvable ? Créer sa fiche » qui ouvre le formulaire de création.
 - Vœux : la ligne responsables/adresse est plus claire et lisible, bordée à gauche, sans filet entre elle et son élève, avec un filet net avant l'élève suivant.
 - Vœux : repasser Maintien/Passage ou Orientation sur « Non saisi » n'efface plus le niveau, le vœu ni les remarques déjà saisis sur la ligne.

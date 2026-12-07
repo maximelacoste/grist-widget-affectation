@@ -4224,6 +4224,12 @@ function rendreVoeuxEtab() {
     eleves.length === 0
       ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm' }, h('p', {}, "Aucun élève n'est présent dans ce dispositif."))
       : tableVoeux(eleves, ctx, `Vœux des élèves, rentrée ${anneeCible()}`),
+    // Élève absent de la liste : le module d'ajout s'ouvre avec le formulaire de création de fiche déjà déplié ; « Revenir » ramène ici
+    h('div', { class: 'fr-mt-3w bouton-ecriture' }, h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-icon-user-add-line fr-btn--icon-left', id: 'btn-creer-fiche-etab', title: "Un élève qui va être notifié ULIS à la rentrée n'est pas dans la liste et vous n'avez aucune information : créer sa fiche", onclick: async () => {
+      const { etabId: id, retour: ret } = state.voeuxEtab;
+      await openAjoutEleves({ libelle: 'Revenir à la liste de cet établissement', action: () => openVoeuxEtab(id, ret) });
+      if (state.ajout) $('#btn-ouvrir-creer')?.click();
+    } }, 'Élève absent de la liste ? Créer sa fiche')),
     data.attendus.length === 0 ? null : h('div', { class: 'fr-mt-4w', id: 'voeux-attendus' },
       h('h2', { class: 'fr-h5' }, `Élèves attendus en plus à la rentrée (${data.attendus.length})`),
       h('p', { class: 'fr-hint-text' }, "Élèves avec un vœu vers cet établissement, pas encore affectés ici. Pour les modifier : « Nouveaux élèves et élèves hors secteur » depuis l'accueil."),
@@ -4965,7 +4971,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207g';
+const VERSION_APP = '20261207h';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
