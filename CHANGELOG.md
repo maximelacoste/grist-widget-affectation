@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Fil d'actualités : si `Voeux_ERS` a une colonne de formule `Saisi_par_nom`, le nom de l'ERS remplace son adresse pour les vœux saisis.
 - CDO : « Fil d'actualités » en haut de l'accueil (5 dernières) avec une page listant tout, paginée : mouvements entre secteurs, corrections de coordonnées, vœux saisis (regroupés par ERS), fiches créées (nouvelle alerte `fiche_creee`).
 - Création de fiche : alerte si une fiche identique ou très proche existe déjà (faute de frappe, accents, nom et prénom inversés, nom composé incomplet, date presque identique) ; l'ERS choisit entre utiliser la fiche existante et créer quand même.
 - Accès : une personne dont l'adresse ne figure pas dans `Acces` (table lisible mais sans ligne pour elle) ne voit plus l'affichage complet : message « adresse non reconnue », contact CDO.
