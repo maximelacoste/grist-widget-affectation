@@ -4213,6 +4213,17 @@ function majPiedVoeux(eleves, { ajout = false } = {}) {
   panneau.querySelector('p:last-child').textContent = `${na} élève${na > 1 ? 's' : ''} en 3e avec un maintien en ULIS : ce maintien n'est pas de droit et sera examiné en commission.`;
 }
 
+/** Établissement d'origine d'un élève attendu : un lien vers sa page de vœux s'il fait partie de mes dispositifs (ERS), un simple nom sinon. */
+function lienOrigine(origine, etabIdCourant) {
+  const nom = state.etabLabel.get(origine) || `#${origine}`;
+  const e = state.ers && state.ers.data ? state.ers.data.etabs.find((x) => x.id === origine) : null;
+  const permis = state.ers ? Boolean(e && state.ers.codes.has(e.ers)) : true;
+  if (!permis || origine === etabIdCourant) return nom;
+  const ret = state.voeuxEtab.retour;
+  const courant = state.etabLabel.get(etabIdCourant) || `#${etabIdCourant}`;
+  return h('button', { type: 'button', class: 'fr-link lien-etab', title: "Ouvrir les vœux de cet établissement (l'élève y est présent aujourd'hui)", onclick: () => openVoeuxEtab(origine, { libelle: `Revenir à ${courant}`, action: () => openVoeuxEtab(etabIdCourant, ret) }) }, nom);
+}
+
 function rendreVoeuxEtab() {
   const { etabId, data } = state.voeuxEtab;
   const eleves = data.eleves;
@@ -4238,7 +4249,7 @@ function rendreVoeuxEtab() {
       h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
         h('table', {}, h('caption', {}, 'Élèves attendus en plus'),
           h('thead', {}, h('tr', {}, ['Élève', 'Établissement actuel', 'Niveau n+1', 'Notifié ULIS', 'Remarques', ...(lectureSeule() ? [] : ['Action'])].map((t) => h('th', { scope: 'col' }, t)))),
-          h('tbody', {}, data.attendus.map(({ row, ex, origine }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, origine ? (state.etabLabel.get(origine) || `#${origine}`) : h('span', { class: 'fr-hint-text', title: "Pas de scolarité en cours dans un dispositif ULIS : nouvel élève" }, 'Nouvel élève')), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, state.ers && ex.saisiPar !== state.ers.email.toLowerCase() ? h('span', { class: 'fr-hint-text', title: 'Vœu saisi par un autre enseignant référent : vous pouvez le voir, pas le modifier' }, 'Saisi par un autre ERS') : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
+          h('tbody', {}, data.attendus.map(({ row, ex, origine }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, origine ? lienOrigine(origine, etabId) : h('span', { class: 'fr-hint-text', title: "Pas de scolarité en cours dans un dispositif ULIS : nouvel élève" }, 'Nouvel élève')), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, state.ers && ex.saisiPar !== state.ers.email.toLowerCase() ? h('span', { class: 'fr-hint-text', title: 'Vœu saisi par un autre enseignant référent : vous pouvez le voir, pas le modifier' }, 'Saisi par un autre ERS') : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
         ))))),
     ),
     h(
@@ -4976,7 +4987,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207l';
+const VERSION_APP = '20261207m';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- « Élèves attendus en plus » : l'établissement actuel est un lien vers sa page de vœux quand il fait partie des dispositifs de l'ERS, avec un retour vers l'établissement de départ.
 - « Élèves attendus en plus » : nouvelle colonne « Établissement actuel » (ou « Nouvel élève » s'il n'est dans aucun dispositif).
 - Vœux d'un établissement : plus de marge entre le bouton « Créer sa fiche » et « Élèves attendus en plus ».
 - Accueil ERS, « Nouveaux élèves et élèves hors secteur » : la liste ne reprend plus que les élèves saisis par l'ERS lui-même (elle affichait aussi les vœux des autres ERS).
