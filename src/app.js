@@ -4227,7 +4227,7 @@ function rendreVoeuxEtab() {
     // Élève absent de la liste : le module d'ajout s'ouvre avec le formulaire de création de fiche déjà déplié ; « Revenir » ramène ici
     h('div', { class: 'fr-mt-3w bouton-ecriture' }, h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-icon-user-add-line fr-btn--icon-left', id: 'btn-creer-fiche-etab', title: "Un élève qui va être notifié ULIS à la rentrée n'est pas dans la liste et vous n'avez aucune information : créer sa fiche", onclick: async () => {
       const { etabId: id, retour: ret } = state.voeuxEtab;
-      await openAjoutEleves({ libelle: 'Revenir à la liste de cet établissement', action: () => openVoeuxEtab(id, ret) });
+      await openAjoutEleves({ libelle: 'Revenir à la liste de cet établissement', action: () => openVoeuxEtab(id, ret) }, { creation: true });
       if (state.ajout) $('#btn-ouvrir-creer')?.click();
     } }, 'Élève absent de la liste ? Créer sa fiche')),
     data.attendus.length === 0 ? null : h('div', { class: 'fr-mt-4w', id: 'voeux-attendus' },
@@ -4371,9 +4371,10 @@ async function ecrireVoeux(aEcrire, { ajout }) {
     state.edition = null; // l'écriture a réussi : plus rien à protéger
     const msg = `${nVoeux} vœu${nVoeux > 1 ? 'x' : ''} enregistré${nVoeux > 1 ? 's' : ''}.`;
     if (ajout) {
-      const retour = state.ajout.retour;
+      const { retour, creation } = state.ajout;
       state.ajout = null;
-      await openAjoutEleves(retour);
+      if (creation && retour && retour.action) await retour.action(); // retour là d'où on vient (liste de l'établissement)
+      else await openAjoutEleves(retour);
     } else {
       const { etabId, retour } = state.voeuxEtab;
       await openVoeuxEtab(etabId, retour);
@@ -4422,8 +4423,8 @@ async function chargerAjout() {
   return { existants, presentsAilleurs, etabs: base.etabs, deja, alertes };
 }
 
-async function openAjoutEleves(retour) {
-  if (state.edition) return gardeSortie(() => openAjoutEleves(retour));
+async function openAjoutEleves(retour, { creation = false } = {}) {
+  if (state.edition) return gardeSortie(() => openAjoutEleves(retour, { creation }));
   clearNotice();
   let data;
   try {
@@ -4432,12 +4433,13 @@ async function openAjoutEleves(retour) {
     notify('error', `Ouverture impossible : ${err.message}`);
     return;
   }
-  const eleves = data.deja.map(({ row, ex, ligne }) => {
+  // creation : venu du bouton « Créer sa fiche » d'un établissement : on part d'une liste vide (pas les élèves déjà ajoutés)
+  const eleves = (creation ? [] : data.deja).map(({ row, ex, ligne }) => {
     const niveau = ligne ? (ligne.niveau || '').trim() : '';
     const initial = etatDepuisVoeu(ex, null, niveau);
     return { row, niveau, ex, initial, cur: { ...initial }, gere: true, ajoute: true, enregistre: true, origine: ligne ? ligne.affectation : 0 };
   });
-  state.ajout = { retour, data, eleves, secteurSeul: Boolean(state.ers) };
+  state.ajout = { retour, data, eleves, secteurSeul: Boolean(state.ers), creation };
   state.step = 0;
   masquerPages();
   $('#step-ajout').hidden = false;
@@ -4971,7 +4973,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207h';
+const VERSION_APP = '20261207i';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
