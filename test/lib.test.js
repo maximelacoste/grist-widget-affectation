@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -463,4 +463,14 @@ test('carte : temps de trajet (API d\'itinéraire)', () => {
   assert.equal(dureeTexte(59.4), '59 min');
   assert.equal(dureeTexte(60), '1 h 00');
   assert.equal(dureeTexte(75), '1 h 15');
+});
+
+test('toIndividus : coordonnées du responsable, lisibles ou non', () => {
+  const base = { id: [1], Nom: ['DUPONT'], Prenom: ['Léa'], Date_de_naissance: [null], Cle: ['k'], Id_app: [''] };
+  assert.equal(toIndividus(base)[0].contactLu, false);
+  const t = { ...base, Derniere_notification_ULIS_REPRESENTANT_LEGAL1: ['M. DUPONT'], Derniere_notification_ULIS_ADRESSE2: ['1 rue X'], Derniere_notification_ULIS_CP_VILLE: ['31000 TOULOUSE'] };
+  const r = toIndividus(t)[0];
+  assert.equal(r.contactLu, true);
+  assert.equal(r.responsables, 'M. DUPONT');
+  assert.equal(r.cpVille, '31000 TOULOUSE');
 });

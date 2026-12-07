@@ -98,13 +98,23 @@ export function tableToRows(t, cols) {
 
 /** Lignes brutes de la table Individus -> lignes prêtes pour la recherche. */
 export function toIndividus(t) {
-  return tableToRows(t, ['Nom', 'Prenom', 'Date_de_naissance', 'Cle', 'Id_app']).map((r) => ({
+  // Coordonnées du responsable : colonnes facultatives (lecture selon les règles d'accès) ; `contactLu` dit si elles sont lisibles
+  const contactLu = Boolean(t.Derniere_notification_ULIS_ADRESSE2 && t.Derniere_notification_ULIS_CP_VILLE && t.Derniere_notification_ULIS_REPRESENTANT_LEGAL1);
+  return tableToRows(t, ['Nom', 'Prenom', 'Date_de_naissance', 'Cle', 'Id_app', 'Representant_legal_manuel', 'Adresse_manuelle', 'CP_manuel', 'Commune_manuelle', 'Derniere_notification_ULIS_REPRESENTANT_LEGAL1', 'Derniere_notification_ULIS_ADRESSE2', 'Derniere_notification_ULIS_CP_VILLE']).map((r) => ({
     id: r.id,
     nom: cellText(r.Nom),
     prenom: cellText(r.Prenom),
     ddn: secToIso(r.Date_de_naissance),
     cle: cellText(r.Cle),
     idApp: r.Id_app,
+    contactLu,
+    responsables: cellText(r.Derniere_notification_ULIS_REPRESENTANT_LEGAL1).trim(),
+    adresse: cellText(r.Derniere_notification_ULIS_ADRESSE2).trim(),
+    cpVille: cellText(r.Derniere_notification_ULIS_CP_VILLE).trim(),
+    repManuel: cellText(r.Representant_legal_manuel).trim(),
+    adrManuelle: cellText(r.Adresse_manuelle).trim(),
+    cpManuel: cellText(r.CP_manuel).trim(),
+    communeManuelle: cellText(r.Commune_manuelle).trim(),
   }));
 }
 

@@ -3962,6 +3962,72 @@ function groupeRadios(id, legende, choix, courant, onChange, disabled = false) {
  * Fabrique les lignes du tableau de saisie. `ctx` : `etabId` (page d'un établissement, sinon module d'ajout), `ajout`,
  * `optionsEtab()` (établissements proposés pour le vœu), `maj()` (rafraîchit le pied de page), `retirer(e)` (module d'ajout).
  */
+/**
+ * Sous la ligne d'un élève : responsables et adresse (colonnes calculées de Grist), avec « Corriger » / « Compléter ».
+ * La correction écrit dans les colonnes manuelles d'Individus (celles que les formules utilisent en priorité) et laisse une alerte
+ * `correction` dans Alertes_ERS pour la CDO. Rien n'est affiché si ces colonnes ne sont pas lisibles (règles d'accès).
+ */
+function zoneContact(e, pre, ro, nbCols) {
+  const r = e.row;
+  if (!r.contactLu) return null;
+  const adresseTexte = (x) => [x.adresse, x.cpVille].filter(Boolean).join(', ');
+  const decoupe = (x) => { const m = /^\s*(\d{5})\s*(.*)$/.exec(x.cpVille || ''); return { cp: x.cpManuel || (m ? m[1] : ''), commune: x.communeManuelle || (m ? m[2] : '') }; };
+  const boite = h('div', { class: 'fr-text--sm', id: `${pre}-contact` });
+  const montrer = () => {
+    const manque = !r.responsables || !adresseTexte(r);
+    boite.replaceChildren(...[
+      h('strong', {}, 'Responsables : '), r.responsables || h('em', { class: 'fr-hint-text' }, 'non renseigné'), ' · ',
+      h('strong', {}, 'Adresse : '), adresseTexte(r) || h('em', { class: 'fr-hint-text' }, 'non renseignée'),
+      ro ? null : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-ml-1w bouton-ecriture', id: `${pre}-corriger`, title: manque ? 'Informations absentes : les compléter (la CDO en est alertée)' : 'Informations erronées : les corriger (la CDO en est alertée)', onclick: formulaire }, manque ? 'Compléter' : 'Corriger'),
+    ].filter(Boolean));
+  };
+  const formulaire = () => {
+    const d = decoupe(r);
+    const champ = (id, libelle, valeur) => h('div', { class: 'fr-input-group fr-mb-1w' }, h('label', { class: 'fr-label', for: `${pre}-${id}` }, libelle), h('input', { class: 'fr-input', id: `${pre}-${id}`, type: 'text', autocomplete: 'off', value: valeur || '' }));
+    const form = h('div', { class: 'fr-mt-1w' },
+      champ('c-rep', 'Responsables (noms)', r.repManuel || r.responsables),
+      champ('c-adr', 'Adresse (numéro et voie)', r.adrManuelle || r.adresse),
+      champ('c-cp', 'Code postal', d.cp),
+      champ('c-com', 'Commune', d.commune),
+      h('div', { class: 'fr-btns-group fr-btns-group--inline fr-btns-group--sm' },
+        h('button', { type: 'button', class: 'fr-btn fr-btn--sm', id: `${pre}-c-ok`, title: 'Enregistrer la correction : la CDO en est alertée', onclick: enregistrer }, 'Enregistrer la correction'),
+        h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: 'Fermer sans rien enregistrer', onclick: montrer }, 'Annuler'),
+      ),
+    );
+    boite.replaceChildren(form);
+    $(`#${pre}-c-rep`)?.focus();
+  };
+  const enregistrer = async () => {
+    const val = (id) => ($(`#${pre}-${id}`).value || '').trim();
+    const nv = { rep: val('c-rep'), adr: val('c-adr'), cp: val('c-cp'), com: val('c-com').toUpperCase() };
+    const d = decoupe(r);
+    const champs = {};
+    const detail = [];
+    if (nv.rep !== (r.responsables || '')) { champs.Representant_legal_manuel = nv.rep; detail.push(`Responsables : ${r.responsables || '—'} → ${nv.rep || '—'}`); }
+    if (nv.adr !== (r.adresse || '')) { champs.Adresse_manuelle = nv.adr; detail.push(`Adresse : ${r.adresse || '—'} → ${nv.adr || '—'}`); }
+    if (nv.cp !== d.cp || nv.com !== d.commune.toUpperCase()) { champs.CP_manuel = nv.cp; champs.Commune_manuelle = nv.com; detail.push(`Commune : ${r.cpVille || '—'} → ${`${nv.cp} ${nv.com}`.trim() || '—'}`); }
+    if (detail.length === 0) { notify('info', 'Rien à corriger : les informations sont inchangées.'); montrer(); return; }
+    try {
+      const actions = [['UpdateRecord', T_INDIVIDUS, r.id, champs]];
+      if (state.ers && champsExistants(T_ALERTES_ERS, { Type: 1 }).Type) {
+        actions.push(['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: r.id, Type: 'correction', Etablissement: detail.join(' ; '), Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })]);
+      }
+      viderCache();
+      await grist.docApi.applyUserActions(actions);
+      viderCache();
+      await refreshIndividus();
+      const maj = state.individus.find((x) => x.id === r.id);
+      if (maj) Object.assign(r, maj);
+      montrer();
+      notify('success', `Coordonnées de ${`${r.nom} ${r.prenom}`.trim()} corrigées : la CDO en est alertée.`);
+    } catch (err) {
+      notify('error', `Correction impossible : ${err.message}`);
+    }
+  };
+  montrer();
+  return h('tr', { class: 'ligne-contact' }, h('td', { colspan: nbCols }, boite));
+}
+
 function fabriqueLigneVoeux(ctx) {
   const cols = colonnesVoeux();
   const aNotif = cols.has(COL_NOTIF) && Boolean(ctx.ajout); // notification : nouveaux élèves et élèves hors secteur seulement
@@ -4026,7 +4092,7 @@ function fabriqueLigneVoeux(ctx) {
     if (!ctx.ajout) { v1.hidden = e.cur.orient !== 'change'; texteReste.hidden = e.cur.orient !== 'reste'; }
     chaine();
     alerte.hidden = !alerteMaintien3e(e.niveau, situationDe(e.cur));
-    return h(
+    return [h(
       'tr',
       { class: e.gere ? null : 'ligne-grisee' },
       h('td', {},
@@ -4040,7 +4106,7 @@ function fabriqueLigneVoeux(ctx) {
       ctx.ajout ? null : h('td', {}, orient),
       h('td', {}, v1, texteReste, ctx.ajout ? null : h('span', { class: 'fr-text--sm', id: `${pre}-v1-vide` }, e.cur.orient === 'sort' ? '—' : '')),
       aRem ? h('td', {}, rem, e.ex && e.ex.voeu2 ? h('span', { class: 'fr-hint-text' }, `Ancien vœu 2 : ${state.etabLabel.get(e.ex.voeu2) || `#${e.ex.voeu2}`}`) : null) : null,
-    );
+    ), zoneContact(e, pre, ro, entetesVoeux(ctx.ajout).length)].filter(Boolean);
   };
 }
 
@@ -4067,7 +4133,7 @@ function tableVoeux(eleves, ctx, legende) {
       h('table', {},
         h('caption', {}, legende),
         h('thead', {}, h('tr', {}, entetesVoeux(ctx.ajout).map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, eleves.map(ligne)),
+        h('tbody', {}, eleves.flatMap((e, i) => ligne(e, i))),
       ),
     ))),
   );
@@ -4886,7 +4952,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207b';
+const VERSION_APP = '20261207c';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

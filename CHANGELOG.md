@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Page de saisie des vœux : sous chaque élève, ses responsables et son adresse, avec « Corriger » ou « Compléter » si absents ou erronés. La correction est enregistrée dans les colonnes manuelles d'`Individus` et laisse une alerte `correction` dans `Alertes_ERS` pour la CDO. Rien n'est affiché tant que ces colonnes ne sont pas lisibles pour l'ERS (règles d'accès).
 - Page de saisie des vœux : les choix de droite sont invisibles (et non plus grisés) tant que le choix précédent n'est pas fait ; le champ Remarques est agrandi (zone de texte de 3 lignes, redimensionnable).
 - Page « Nouveaux élèves et élèves hors secteur » : section « L'élève n'a pas de fiche : la créer » (nom, prénom, date de naissance) qui crée la fiche dans `Individus` (ou reprend la fiche identique) et l'ajoute à la liste. Demande le droit de création sur `Individus` pour les ERS.
 - Espace ERS : plus de « null » affiché à l'accueil quand il n'y a ni alerte ni établissement hors secteur.
