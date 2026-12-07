@@ -1,4 +1,4 @@
-import { statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203f';
+import { fichesSimilaires, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203f';
 import { attachSuggest } from './suggest.js?v=20261203f';
 import { creerCarte } from './carte.js?v=20261203f';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
@@ -4559,9 +4559,10 @@ function ajouterEleveAjout(row) {
 }
 
 /** Crée la fiche d'un élève sans information (nom, prénom, date de naissance) puis l'ajoute à la liste ; reprend une fiche identique si elle existe. */
-async function creerFicheEtAjouter() {
+async function creerFicheEtAjouter(forcer = false) {
   const zone = $('#ajout-creer');
   clearFieldErrors(zone);
+  $('#cr-similaires')?.replaceChildren();
   const nom = ($('#cr-nom').value || '').trim();
   const prenom = ($('#cr-prenom').value || '').trim();
   const iso = $('#cr-ddn').value;
@@ -4576,6 +4577,20 @@ async function creerFicheEtAjouter() {
     if (existant) {
       notify('info', `La fiche de ${`${existant.nom} ${existant.prenom}`.trim()} existe déjà : elle est reprise.`);
       ajouterEleveAjout(existant);
+      return;
+    }
+    // Alerte : une fiche identique ou très proche existe peut-être déjà (faute de frappe, accent, nom et prénom inversés, date presque identique)
+    const proches = forcer ? [] : fichesSimilaires(nom, prenom, iso, state.individus);
+    if (proches.length) {
+      const nomComplet = (r) => `${r.nom} ${r.prenom}`.trim();
+      $('#cr-similaires').replaceChildren(h('div', { class: 'fr-alert fr-alert--warning fr-alert--sm fr-mt-2w', role: 'alert' },
+        h('h3', { class: 'fr-alert__title' }, proches.length > 1 ? 'Des élèves très proches existent déjà : vérifiez avant de créer une fiche' : 'Un élève très proche existe déjà : vérifiez avant de créer une fiche'),
+        h('ul', {}, proches.map((x) => h('li', { class: 'fr-mb-1w' },
+          h('strong', {}, nomComplet(x.row)), `, né(e) le ${x.row.ddn ? formatDateFr(x.row.ddn) : 'date inconnue'} (${x.raison}) `,
+          h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', title: "C'est le même élève : on utilise sa fiche existante, sans en créer une autre", onclick: () => { $('#cr-similaires')?.replaceChildren(); ajouterEleveAjout(x.row); } }, "C'est lui / elle : l'ajouter"),
+        ))),
+        h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: "Ce n'est pas le même élève : on crée une nouvelle fiche", onclick: () => creerFicheEtAjouter(true) }, "Ce n'est pas le même élève : créer la fiche"),
+      ));
       return;
     }
     viderCache();
@@ -4631,7 +4646,8 @@ function rendreAjout() {
         h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-nom' }, 'Nom'), h('input', { class: 'fr-input', id: 'cr-nom', type: 'text', autocomplete: 'off' })),
         h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-prenom' }, 'Prénom'), h('input', { class: 'fr-input', id: 'cr-prenom', type: 'text', autocomplete: 'off' })),
         h('div', { class: 'fr-input-group' }, h('label', { class: 'fr-label', for: 'cr-ddn' }, 'Date de naissance'), h('input', { class: 'fr-input', id: 'cr-ddn', type: 'date' })),
-        h('button', { type: 'button', class: 'fr-btn fr-btn--secondary bouton-ecriture', id: 'btn-creer-fiche', title: "Créer la fiche de l'élève (ou reprendre celle qui existe) et l'ajouter à la liste ci-dessous", onclick: creerFicheEtAjouter }, 'Créer la fiche et ajouter'),
+        h('button', { type: 'button', class: 'fr-btn fr-btn--secondary bouton-ecriture', id: 'btn-creer-fiche', title: "Créer la fiche de l'élève (ou reprendre celle qui existe) et l'ajouter à la liste ci-dessous", onclick: () => creerFicheEtAjouter() }, 'Créer la fiche et ajouter'),
+        h('div', { id: 'cr-similaires', role: 'region', 'aria-live': 'polite' }),
       ),
     ),
     noteColonnesVoeux(),
@@ -5040,7 +5056,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207s';
+const VERSION_APP = '20261207t';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

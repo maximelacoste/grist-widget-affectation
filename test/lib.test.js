@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, fichesSimilaires, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -473,4 +473,28 @@ test('toIndividus : coordonnées du responsable, lisibles ou non', () => {
   assert.equal(r.contactLu, true);
   assert.equal(r.responsables, 'M. DUPONT');
   assert.equal(r.cpVille, '31000 TOULOUSE');
+});
+
+test('fichesSimilaires : doublons probables à la création de fiche', () => {
+  const ind = [
+    { id: 1, nom: 'MARTIN', prenom: 'Léa', ddn: '2014-05-12' },
+    { id: 2, nom: 'DUPONT', prenom: 'Karim', ddn: '2013-01-03' },
+    { id: 3, nom: 'LECH HAB', prenom: 'Maria', ddn: '2014-11-13' },
+    { id: 4, nom: 'BERNARD', prenom: 'Tom', ddn: '2012-02-02' },
+  ];
+  assert.equal(distanceTexte('lea', 'lea'), 0);
+  assert.equal(distanceTexte('martin', 'martinn'), 1);
+  // même date, faute de frappe sur le nom
+  assert.deepEqual(fichesSimilaires('Martain', 'Lea', '2014-05-12', ind).map((x) => x.row.id), [1]);
+  // nom et prénom inversés, même date
+  assert.deepEqual(fichesSimilaires('Karim', 'Dupont', '2013-01-03', ind).map((x) => x.row.id), [2]);
+  // nom composé incomplet, même date
+  assert.deepEqual(fichesSimilaires('LECH', 'Maria', '2014-11-13', ind).map((x) => x.row.id), [3]);
+  // même nom et prénom, date presque identique (jour et mois inversés, un chiffre faux)
+  assert.deepEqual(fichesSimilaires('Dupont', 'Karim', '2013-03-01', ind).map((x) => x.row.id), [2]);
+  assert.deepEqual(fichesSimilaires('Bernard', 'Tom', '2012-02-03', ind).map((x) => x.row.id), [4]);
+  // personne de différent : pas d'alerte
+  assert.deepEqual(fichesSimilaires('Durand', 'Paul', '2015-06-06', ind), []);
+  // même prénom seul ou même date seule : pas d'alerte
+  assert.deepEqual(fichesSimilaires('Petit', 'Léa', '2014-05-12', ind), []);
 });

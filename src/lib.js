@@ -42,6 +42,62 @@ export function cle(nom, prenom, iso) {
   return `${norm(nom)}|${norm(prenom)}|${iso || ''}`;
 }
 
+/** Distance d'édition (Levenshtein) entre deux chaînes déjà normalisées. */
+export function distanceTexte(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prec = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prec[j] + 1, cur[j - 1] + 1, prec[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prec = cur;
+  }
+  return prec[b.length];
+}
+
+/** Deux dates AAAA-MM-JJ « presque » égales : un seul caractère de différence, ou jour et mois inversés. */
+function dateProche(a, b) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b || '')) return false;
+  let diff = 0;
+  for (let i = 0; i < 10; i++) if (a[i] !== b[i]) diff += 1;
+  if (diff <= 1) return true;
+  return a.slice(0, 4) === b.slice(0, 4) && a.slice(5, 7) === b.slice(8, 10) && a.slice(8, 10) === b.slice(5, 7);
+}
+
+/**
+ * Fiches d'Individus identiques ou très proches de (nom, prénom, date de naissance) saisis, pour éviter un doublon.
+ * Deux cas : même date de naissance avec nom et prénom proches (fautes de frappe, accents, nom et prénom inversés, nom composé
+ * incomplet) ; ou même nom et prénom avec une date de naissance proche (un chiffre faux, jour et mois inversés). Renvoie
+ * `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
+ */
+export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
+  const n = norm(nom);
+  const p = norm(prenom);
+  if (!n || !p) return [];
+  const inclus = (x, y) => x.length >= 3 && y.length >= 3 && (x.includes(y) || y.includes(x));
+  const out = [];
+  for (const r of individus) {
+    const rn = norm(r.nom);
+    const rp = norm(r.prenom);
+    if (!rn || !rp) continue;
+    const dN = distanceTexte(n, rn);
+    const dP = distanceTexte(p, rp);
+    const dInv = distanceTexte(n, rp) + distanceTexte(p, rn);
+    const proche = Math.min(dN + dP, dInv);
+    const memeDdn = Boolean(iso) && r.ddn === iso;
+    if (memeDdn) {
+      if (proche === 0) out.push({ row: r, score: 0, raison: n === rn && p === rp ? 'même nom, prénom et date de naissance' : 'nom et prénom inversés, même date de naissance' });
+      else if (proche <= 3 || (inclus(n, rn) && dP <= 2) || (inclus(p, rp) && dN <= 2)) out.push({ row: r, score: 1 + proche, raison: 'même date de naissance, nom ou prénom très proche' });
+    } else if (iso && proche === 0 && (dateProche(iso, r.ddn) || (r.ddn && r.ddn.slice(0, 4) === iso.slice(0, 4)))) {
+      out.push({ row: r, score: 10, raison: 'même nom et prénom, date de naissance proche' });
+    } else if (iso && proche <= 1 && dateProche(iso, r.ddn)) {
+      out.push({ row: r, score: 11, raison: 'nom ou prénom proche, date de naissance proche' });
+    }
+  }
+  return out.sort((x, y) => x.score - y.score).slice(0, limite);
+}
+
 /**
  * Une cellule Grist en erreur ou invalide arrive sous forme de tableau, par exemple
  * ['E', 'InvalidTypedValue', 'Ref', 'Sortie du département'] : texte saisi dans une colonne
