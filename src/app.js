@@ -4625,7 +4625,7 @@ async function openErsAccueil({ focus = true } = {}) {
       try { await grist.docApi.applyUserActions(alertesMoi.map((x) => ['UpdateRecord', T_ALERTES_ERS, x.id, { Etat: 'Vue' }])); viderCache(); openErsAccueil(); } catch (err) { notify('error', `Impossible de marquer les alertes comme lues : ${err.message}`); }
     } }, 'Marquer comme lues'),
   );
-  $('#ers').replaceChildren(
+  $('#ers').replaceChildren(...[
     panneauAlertes,
     h('h2', { class: 'fr-h5' }, 'Mes établissements'),
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
@@ -4637,7 +4637,7 @@ async function openErsAccueil({ focus = true } = {}) {
     h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Mon accusé'),
     h('p', { class: 'fr-hint-text' }, `Récapitulatif de mes vœux (PDF et Excel) pour la rentrée ${anneeCible()}, envoyé à ${state.ers.email}.`),
     h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-accuse', title: 'Demander l\'envoi du récapitulatif de mes vœux par mail', onclick: demanderAccuse }, 'Recevoir mon accusé'),
-  );
+  ].filter(Boolean)); // un bloc absent (pas d'alerte, pas d'établissement hors secteur) ne doit pas s'afficher « null »
   if (focus) $('#h-ers').focus();
 }
 
@@ -4844,7 +4844,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261204zo';
+const VERSION_APP = '20261207a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Espace ERS : plus de « null » affiché à l'accueil quand il n'y a ni alerte ni établissement hors secteur.
 - Affectation : une alerte (non bloquante) signale sous le champ « Date d'effet », puis après l'enregistrement, quand la date d'effet est différente de la date du jour.
 - Affectation à date d'effet future : la demande à la Division scolaire reste possible avant la date d'effet (aucun blocage dans le widget ; la formule `Scolarite_en_cours` de `Envoi_ANESH` retient l'affectation la plus récente, future comprise).
 - Alertes ERS : le destinataire lit le nom de l'ERS et son secteur (« repris par Prénom Nom (secteur 012) ») au lieu de l'adresse e-mail. Colonne facultative `Demandeur` de `Alertes_ERS`, calculée par Grist depuis la table `Acces` ; sans elle, l'adresse reste affichée.
