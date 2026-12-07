@@ -4671,6 +4671,8 @@ async function chargerAccesErs() {
   const lire = (tid) => grist.docApi.fetchTable(tid).catch((err) => { erreurAcces = `${tid} : ${err && err.message ? err.message : err}`; return null; });
   const t = (await lire(T_ACCES)) || (await lire(T_ACCES_ERS));
   state.accesInfo = t && t.Email ? `${t.id.length} ligne(s) de ${T_ACCES} lue(s)` : `${T_ACCES} illisible (${erreurAcces || 'table vide'})`;
+  // Table lisible mais aucune ligne pour cette personne : son adresse n'est pas inscrite (ou mal saisie). On n'ouvre pas l'affichage complet.
+  if (t && t.Email && t.id.length === 0) state.accesInconnu = true;
   if (!t || !t.Email || t.id.length === 0) return null;
   const voulu = (params.get('ers') || '').trim().toLowerCase();
   let i = -1;
@@ -5038,7 +5040,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207r';
+const VERSION_APP = '20261207s';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -5130,6 +5132,12 @@ async function init() {
     progres(3, 'Reconnaissance de votre accès…');
     state.ers = await chargerAccesErs();
     jalon('acces');
+    if (state.accesInconnu) {
+      // Ni espace ERS, ni affichage complet : un oubli d'inscription ne doit pas donner accès à tout
+      masquerPages();
+      notify('error', "Votre adresse n'est pas reconnue : elle n'est pas inscrite dans la liste des accès de cet outil, ou elle y est mal saisie. Contactez la CDO pour être inscrit(e).");
+      return;
+    }
     progres(4, state.ers ? 'Lecture de vos établissements et de vos vœux…' : 'Préparation de l\'accueil…');
     // Ligne discrète en pied de page : comment l'accès a été reconnu (aide à diagnostiquer un affichage inattendu)
     const diag = /[?&]diag=1\b/.test(location.search); // diagnostic visible seulement avec ?diag=1

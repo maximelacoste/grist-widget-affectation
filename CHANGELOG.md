@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Accès : une personne dont l'adresse ne figure pas dans `Acces` (table lisible mais sans ligne pour elle) ne voit plus l'affichage complet : message « adresse non reconnue », contact CDO.
 - Diagnostic (`?diag=1`) : nombre d'élèves présents en ULIS (CM2 et 3e compris) sans adresse, sans responsables, ou sans l'un ni l'autre.
 - Ligne élève des tableaux de vœux : plus de marge en haut et à gauche du nom.
 - Ligne responsables/adresse : plus de marge en haut et à gauche du premier mot.
