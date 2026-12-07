@@ -4042,11 +4042,12 @@ function fabriqueLigneVoeux(ctx) {
     const alerte = h('p', { class: 'fr-badge fr-badge--error fr-badge--sm fr-badge--no-icon', id: `${pre}-alerte`, title: "Un maintien en 3e n'est pas de droit : à examiner en commission", hidden: true }, 'Maintien en 3e : pas de droit');
     const v1 = combobox({ id: `${pre}-v1`, label: `Vœu de ${nom}`, options: () => optionsVoeuPour(e, ctx.optionsEtab()), value: e.cur.voeu1 || '', placeholder: 'Aucun vœu', compact: true, disabled: roSuite, onChange: (v) => { e.cur.voeu1 = Number(v) || 0; rafraichir(); } });
     const texteReste = h('span', { class: 'fr-text--sm', id: `${pre}-v1-auto`, hidden: true }, state.etabLabel.get(ctx.etabId) || `#${ctx.etabId}`);
+    const voeuVisible = () => e.cur.orient === 'change' || (!e.cur.orient && e.cur.voeu1 > 0 && e.cur.voeu1 !== ctx.etabId); // un vœu déjà choisi reste affiché si l'orientation repasse à « Non saisi »
     const rafraichir = () => {
       niv.hidden = !e.cur.mouvement && !e.cur.niveau1;
       alerte.hidden = !alerteMaintien3e(e.niveau, situationDe(e.cur));
       if (!ctx.ajout) {
-        v1.hidden = e.cur.orient !== 'change';
+        v1.hidden = !voeuVisible();
         texteReste.hidden = e.cur.orient !== 'reste';
       }
       chaine();
@@ -4063,11 +4064,11 @@ function fabriqueLigneVoeux(ctx) {
       const aNiveau = Boolean(e.cur.niveau1);
       bloquer(orient, !aNiveau, ro, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
       bloquer(v1, !aNiveau, roSuite, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
-      bloquer(rem, ctx.ajout ? !(e.cur.voeu1 > 0) : !e.cur.orient, ro, ctx.ajout ? "Choisissez d'abord le vœu" : "Choisissez d'abord l'orientation");
+      bloquer(rem, ctx.ajout ? !(e.cur.voeu1 > 0) : !(e.cur.orient || e.cur.remarques), ro, ctx.ajout ? "Choisissez d'abord le vœu" : "Choisissez d'abord l'orientation");
     };
     const mouvement = groupeRadios(`${pre}-mvt`, `Maintien ou passage de ${nom}`, MOUVEMENTS, e.cur.mouvement, (v) => {
       e.cur.mouvement = v;
-      e.cur.niveau1 = niveauPour(v, e.niveau);
+      if (v) e.cur.niveau1 = niveauPour(v, e.niveau); // « Non saisi » ne vide pas le niveau ni les choix qui suivent
       niv.value = e.cur.niveau1;
       rafraichir();
     }, roSuite);
@@ -4096,7 +4097,7 @@ function fabriqueLigneVoeux(ctx) {
     }, ro) : null;
     const rem = aRem ? h('textarea', { class: 'fr-input', id: `${pre}-rem`, rows: 3, autocomplete: 'off', style: 'min-width: 20rem; width: 100%; resize: vertical;', 'aria-label': `Remarques pour ${nom}`, disabled: ro }, e.cur.remarques || '') : null;
     if (rem) rem.addEventListener('input', () => { e.cur.remarques = rem.value; ctx.maj(); });
-    if (!ctx.ajout) { v1.hidden = e.cur.orient !== 'change'; texteReste.hidden = e.cur.orient !== 'reste'; }
+    if (!ctx.ajout) { v1.hidden = !voeuVisible(); texteReste.hidden = e.cur.orient !== 'reste'; }
     chaine();
     alerte.hidden = !alerteMaintien3e(e.niveau, situationDe(e.cur));
     return [h(
@@ -4959,7 +4960,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207d';
+const VERSION_APP = '20261207e';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
