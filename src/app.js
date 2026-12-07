@@ -3931,9 +3931,11 @@ async function chargerVoeuxEtab(etabId) {
   await refreshIndividus();
   const parId = new Map(state.individus.map((r) => [r.id, r]));
   const presents = new Set(eleves.map((e) => e.row.id));
+  const presentsAilleurs = new Map(); // établissement actuel des élèves attendus (affichage)
+  for (const x of statutsEleves(base.lignes, todayIso, SITUATION_PAR_DEFAUT)) if (x.statut === 'present') presentsAilleurs.set(x.eleve, x.ligne);
   const attendus = [...existants]
     .filter(([id, ex]) => ex.voeu1 === etabId && !estSortie(ex.situation) && !presents.has(id) && parId.has(id))
-    .map(([id, ex]) => ({ row: parId.get(id), ex }))
+    .map(([id, ex]) => ({ row: parId.get(id), ex, origine: (presentsAilleurs.get(id) || {}).affectation || 0 }))
     .sort((a, b) => `${a.row.nom} ${a.row.prenom}`.localeCompare(`${b.row.nom} ${b.row.prenom}`, 'fr'));
   return { eleves, existants, attendus, prevus: prevus.get(etabId) || 0 };
 }
@@ -4235,8 +4237,8 @@ function rendreVoeuxEtab() {
       h('p', { class: 'fr-hint-text' }, "Élèves avec un vœu vers cet établissement, pas encore affectés ici. Pour les modifier : « Nouveaux élèves et élèves hors secteur » depuis l'accueil."),
       h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
         h('table', {}, h('caption', {}, 'Élèves attendus en plus'),
-          h('thead', {}, h('tr', {}, ['Élève', 'Niveau n+1', 'Notifié ULIS', 'Remarques', ...(lectureSeule() ? [] : ['Action'])].map((t) => h('th', { scope: 'col' }, t)))),
-          h('tbody', {}, data.attendus.map(({ row, ex }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, state.ers && ex.saisiPar !== state.ers.email.toLowerCase() ? h('span', { class: 'fr-hint-text', title: 'Vœu saisi par un autre enseignant référent : vous pouvez le voir, pas le modifier' }, 'Saisi par un autre ERS') : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
+          h('thead', {}, h('tr', {}, ['Élève', 'Établissement actuel', 'Niveau n+1', 'Notifié ULIS', 'Remarques', ...(lectureSeule() ? [] : ['Action'])].map((t) => h('th', { scope: 'col' }, t)))),
+          h('tbody', {}, data.attendus.map(({ row, ex, origine }) => h('tr', {}, h('td', {}, `${row.nom} ${row.prenom}`.trim()), h('td', {}, origine ? (state.etabLabel.get(origine) || `#${origine}`) : h('span', { class: 'fr-hint-text', title: "Pas de scolarité en cours dans un dispositif ULIS : nouvel élève" }, 'Nouvel élève')), h('td', {}, ex.niveau || '—'), h('td', {}, ex.notifie || '—'), h('td', {}, ex.remarques || '—'), lectureSeule() ? null : h('td', {}, state.ers && ex.saisiPar !== state.ers.email.toLowerCase() ? h('span', { class: 'fr-hint-text', title: 'Vœu saisi par un autre enseignant référent : vous pouvez le voir, pas le modifier' }, 'Saisi par un autre ERS') : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm bouton-ecriture', title: 'Supprimer le vœu enregistré de cet élève pour la rentrée', onclick: () => supprimerVoeu({ row, ex }, () => openVoeuxEtab(etabId, state.voeuxEtab.retour)) }, 'Supprimer le vœu'))))),
         ))))),
     ),
     h(
@@ -4974,7 +4976,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207k';
+const VERSION_APP = '20261207l';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
