@@ -264,3 +264,7 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
 /* Information manquante sur la ligne responsables / adresse : puce rouge et texte en ligne, sur la même ligne que le reste */
 .puce-manque { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.35rem; border-radius: 50%; background: var(--background-flat-error, #ce0500); vertical-align: middle; }
 .contact-absent { color: var(--text-default-error, #ce0500); font-style: italic; }
+
+/* Ligne élève (tableaux de vœux) : un peu d'air en haut et à gauche du nom, aligné sur la ligne responsables/adresse */
+.table-voeux th:first-child, .table-voeux td:first-child { padding-left: 1.25rem; }
+.table-voeux .ligne-eleve > td { padding-top: 0.75rem; }
