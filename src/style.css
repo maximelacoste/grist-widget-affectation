@@ -253,8 +253,7 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
    la ligne de l'élève n'a pas de filet en bas, la ligne d'information est claire, bordée à gauche, et un filet net la sépare de l'élève suivant */
 .ligne-avec-contact > td { background-image: none; }
 .ligne-contact > td {
-  padding-top: 0.25rem;
-  padding-bottom: 0.75rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem; /* marge à gauche (après le liseré) et en haut pour le premier mot */
   background-image: none;
   background-color: var(--background-default-grey, #fff);
   color: var(--text-default-grey, #3a3a3a);

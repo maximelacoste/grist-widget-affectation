@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- Ligne responsables/adresse : plus de marge en haut et à gauche du premier mot.
 - Ligne responsables/adresse : « non renseigné » reste sur la même ligne avec une puce rouge ; bandeau d'incitation à vérifier et compléter responsables légaux et adresses sur l'accueil et la page des vœux de l'ERS, pendant 5 consultations (masquable).
 - « Élèves attendus en plus » : l'établissement actuel est un lien vers sa page de vœux quand il fait partie des dispositifs de l'ERS, avec un retour vers l'établissement de départ.
 - « Élèves attendus en plus » : nouvelle colonne « Établissement actuel » (ou « Nouvel élève » s'il n'est dans aucun dispositif).
