@@ -4615,12 +4615,12 @@ function rendreAjout() {
   const a = state.ajout;
   const modeErs = Boolean(state.ers);
   const secteurIds = new Set(modeErs ? a.data.etabs.filter((e) => state.ers.codes.has(e.ers)).map((e) => e.id) : []);
-  // le vœu d'un élève déjà saisi est vidé s'il sort de la liste proposée
-  for (const e of a.eleves) if (modeErs && a.secteurSeul && e.cur.voeu1 && !secteurIds.has(e.cur.voeu1)) e.cur.voeu1 = 0;
+  // un vœu déjà saisi hors secteur reste affiché et proposé (il n'est jamais vidé par le filtre « mon secteur »)
+  const dejaChoisis = () => new Set(a.eleves.map((e) => e.cur.voeu1).filter(Boolean));
   const ctx = {
     ajout: true,
     prefixe: 'a',
-    optionsEtab: () => state.etabs.filter((x) => !modeErs || !a.secteurSeul || secteurIds.has(x.id)).map((x) => ({ value: x.id, label: x.label })),
+    optionsEtab: () => state.etabs.filter((x) => !modeErs || !a.secteurSeul || secteurIds.has(x.id) || dejaChoisis().has(x.id)).map((x) => ({ value: x.id, label: x.label })),
     maj: () => majPiedVoeux(a.eleves, { ajout: true }),
     retirer: (e) => { a.eleves = a.eleves.filter((x) => x !== e); rendreAjout(); },
     rerender: (focusId) => { rendreAjout(); $(`#${focusId}`)?.focus(); },
@@ -5175,7 +5175,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207w';
+const VERSION_APP = '20261207x';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

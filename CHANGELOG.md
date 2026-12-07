@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- 2026-12-07 (x) : Nouveaux élèves / hors secteur : un vœu déjà saisi hors de mon secteur (ex. Blagnac) n'est plus effacé à l'affichage par le filtre « mon secteur », et reste proposé dans le menu.
 - Fil d'actualités : les dates de saisie des vœux (colonne de type Any, valeur `['D', secondes, fuseau]`) sont lues ; elles étaient ignorées, d'où un fil presque vide.
 - Fil d'actualités : si `Voeux_ERS` a une colonne de formule `Saisi_par_nom`, le nom de l'ERS remplace son adresse pour les vœux saisis.
 - CDO : « Fil d'actualités » en haut de l'accueil (5 dernières) avec une page listant tout, paginée : mouvements entre secteurs, corrections de coordonnées, vœux saisis (regroupés par ERS), fiches créées (nouvelle alerte `fiche_creee`).
