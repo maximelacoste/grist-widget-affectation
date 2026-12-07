@@ -261,3 +261,7 @@ body.a11y-calme *, body.a11y-calme *::before, body.a11y-calme *::after { animati
   box-shadow: inset 4px 0 0 var(--border-default-grey, #ddd), inset 0 -2px 0 var(--border-plain-grey, #929292);
 }
 .ligne-contact strong { color: var(--text-title-grey, #161616); }
+
+/* Information manquante sur la ligne responsables / adresse : puce rouge et texte en ligne, sur la même ligne que le reste */
+.puce-manque { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.35rem; border-radius: 50%; background: var(--background-flat-error, #ce0500); vertical-align: middle; }
+.contact-absent { color: var(--text-default-error, #ce0500); font-style: italic; }

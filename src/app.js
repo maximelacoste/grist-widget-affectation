@@ -3965,6 +3965,31 @@ function groupeRadios(id, legende, choix, courant, onChange, disabled = false) {
  * `optionsEtab()` (établissements proposés pour le vœu), `maj()` (rafraîchit le pied de page), `retirer(e)` (module d'ajout).
  */
 /**
+ * Bandeau temporaire (ERS) : inviter à vérifier et compléter responsables légaux et adresse.
+ * Affiché pendant les 5 premières consultations de l'accueil (une consultation = au moins 30 min après la précédente), sauf si l'ERS le masque.
+ * Le compteur est gardé dans le navigateur (léger, propre à chaque utilisateur) ; s'il est indisponible, le bandeau reste affiché.
+ */
+const CLE_BANDEAU = 'ulisse-bandeau-contacts';
+const lireBandeau = () => { try { return JSON.parse(localStorage.getItem(CLE_BANDEAU) || '{}'); } catch (_) { return {}; } };
+const ecrireBandeau = (v) => { try { localStorage.setItem(CLE_BANDEAU, JSON.stringify(v)); } catch (_) { /* stockage indisponible */ } };
+function noterConsultationBandeau() {
+  const b = lireBandeau();
+  const maintenant = Date.now();
+  if (!b.dernier || maintenant - b.dernier > 30 * 60 * 1000) ecrireBandeau({ ...b, n: (b.n || 0) + 1, dernier: maintenant });
+}
+function bandeauContacts() {
+  if (!state.ers) return null;
+  const b = lireBandeau();
+  if (b.masque || (b.n || 0) > 5) return null;
+  const el = h('div', { class: 'fr-alert fr-alert--warning fr-mb-3w', id: 'bandeau-contacts', role: 'status' },
+    h('h3', { class: 'fr-alert__title' }, 'À faire : vérifier et compléter les responsables légaux et les adresses'),
+    h('p', {}, "Sous chaque élève, la ligne « Responsables / Adresse » doit être juste : nous en avons besoin pour l'envoi de l'affectation. Une puce rouge signale une information manquante : cliquez sur « Compléter » (ou « Corriger » si elle est erronée). La CDO est prévenue de chaque modification."),
+    h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: 'Ne plus afficher ce bandeau', onclick: () => { ecrireBandeau({ ...lireBandeau(), masque: true }); el.remove(); } }, "J'ai compris, masquer"),
+  );
+  return el;
+}
+
+/**
  * Sous la ligne d'un élève : responsables et adresse (colonnes calculées de Grist), avec « Corriger » / « Compléter ».
  * La correction écrit dans les colonnes manuelles d'Individus (celles que les formules utilisent en priorité) et laisse une alerte
  * `correction` dans Alertes_ERS pour la CDO. Rien n'est affiché si ces colonnes ne sont pas lisibles (règles d'accès).
@@ -3977,9 +4002,11 @@ function zoneContact(e, pre, ro, nbCols) {
   const boite = h('div', { class: 'fr-text--sm', id: `${pre}-contact` });
   const montrer = () => {
     const manque = !r.responsables || !adresseTexte(r);
+    const puce = h('span', { class: 'puce-manque', role: 'img', 'aria-label': 'Information manquante', title: 'Information manquante : à compléter' });
+    const absent = (t) => h('em', { class: 'contact-absent' }, t);
     boite.replaceChildren(...[
-      h('strong', {}, 'Responsables : '), r.responsables || h('em', { class: 'fr-hint-text' }, 'non renseigné'), ' · ',
-      h('strong', {}, 'Adresse : '), adresseTexte(r) || h('em', { class: 'fr-hint-text' }, 'non renseignée'),
+      !r.responsables ? puce.cloneNode(true) : null, h('strong', {}, 'Responsables : '), r.responsables || absent('non renseigné'), ' · ',
+      !adresseTexte(r) ? puce.cloneNode(true) : null, h('strong', {}, 'Adresse : '), adresseTexte(r) || absent('non renseignée'),
       ro ? null : h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-ml-1w bouton-ecriture', id: `${pre}-corriger`, title: manque ? 'Informations absentes : les compléter (la CDO en est alertée)' : 'Informations erronées : les corriger (la CDO en est alertée)', onclick: formulaire }, manque ? 'Compléter' : 'Corriger'),
     ].filter(Boolean));
   };
@@ -4231,6 +4258,7 @@ function rendreVoeuxEtab() {
   const ctx = { etabId, optionsEtab: () => state.etabs.filter((x) => x.id !== etabId).map((x) => ({ value: x.id, label: x.label })), maj };
   const nb = eleves.length;
   $('#voeux').replaceChildren(...[
+    bandeauContacts(),
     h('div', { class: 'fr-alert fr-alert--warning fr-alert--sm fr-mb-2w', id: 'voeux-alerte-globale', role: 'status', hidden: true }, h('p', { class: 'fr-alert__title' }, 'Maintien en 3e'), h('p', {})),
     h('p', { role: 'status' }, `${nb} élève${nb > 1 ? 's' : ''} présent${nb > 1 ? 's' : ''} · ${data.prevus} vœu${data.prevus > 1 ? 'x' : ''} enregistré${data.prevus > 1 ? 's' : ''} vers cet établissement pour la rentrée (élèves de l'établissement et nouveaux élèves)`),
     noteColonnesVoeux(),
@@ -4701,6 +4729,7 @@ function gereParErs(etabId, eleveId) {
 
 async function openErsAccueil({ focus = true } = {}) {
   if (state.edition) return gardeSortie(() => openErsAccueil({ focus }));
+  noterConsultationBandeau();
   clearNotice();
   try {
     await chargerErs();
@@ -4769,6 +4798,7 @@ async function openErsAccueil({ focus = true } = {}) {
     } }, 'Marquer comme lues'),
   );
   $('#ers').replaceChildren(...[
+    bandeauContacts(),
     panneauAlertes,
     h('h2', { class: 'fr-h5' }, 'Mes établissements'),
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
@@ -4987,7 +5017,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207m';
+const VERSION_APP = '20261207n';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
