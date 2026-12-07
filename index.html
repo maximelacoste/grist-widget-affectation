@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-business/icons-business.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-device/icons-device.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-user/icons-user.min.css">
-  <link rel="stylesheet" href="src/style.css?v=20261207t">
+  <link rel="stylesheet" href="src/style.css?v=20261207u">
   <!-- API de plugin Grist : copie datée de l'instance (vendor/grist/VERSION : source, date, empreinte SHA-256), pour ne charger
        aucun script depuis un site tiers. Mise à jour volontaire : sh scripts/vendor-grist-api.sh https://<instance> -->
   <script src="vendor/grist/grist-plugin-api.js"></script>
@@ -38,6 +38,7 @@
     <!-- Étape 1 : accueil, deux recherches côte à côte -->
     <section id="step-1" aria-labelledby="h-step-1" hidden>
       <h2 id="h-step-1" class="fr-sr-only" tabindex="-1">Accueil : rechercher un élève ou un établissement</h2>
+      <div id="fil-actus"></div>
       <div class="fr-grid-row fr-grid-row--gutters">
         <div class="fr-col-12 fr-col-md-6">
           <h3 class="fr-h5">Un élève</h3>
@@ -115,6 +116,11 @@
       <div id="ers"></div>
     </section>
 
+    <!-- Page dédiée : fil d'actualités de la CDO -->
+    <section id="step-actus" aria-label="Fil d'actualités" hidden>
+      <div id="actus"></div>
+    </section>
+
     <!-- Page dédiée : élèves exclus -->
     <section id="step-exclus" aria-label="Élèves exclus" hidden>
       <div id="exclus"></div>
@@ -185,7 +191,7 @@
 
   <script type="module" src="vendor/dsfr/dsfr.module.min.js"></script>
   <script nomodule src="vendor/dsfr/dsfr.nomodule.min.js"></script>
-  <script src="src/garde.js?v=20261207t"></script>
-  <script type="module" src="src/app.js?v=20261207t"></script>
+  <script src="src/garde.js?v=20261207u"></script>
+  <script type="module" src="src/app.js?v=20261207u"></script>
 </body>
 </html>

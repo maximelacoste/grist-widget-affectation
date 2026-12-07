@@ -219,6 +219,7 @@ function masquerPages() {
   $('#step-dispo').hidden = true;
   $('#step-secteur').hidden = true;
   $('#step-exclus').hidden = true;
+  $('#step-actus').hidden = true;
   $('#step-voeux').hidden = true;
   $('#step-ajout').hidden = true;
   $('#step-ers').hidden = true;
@@ -231,6 +232,7 @@ function goto(step, { focus = true } = {}) {
   masquerPages();
   $(`#step-${step}`).hidden = false;
   renderStepper();
+  if (step === 1 && state.role !== undefined && !state.ers && document.body.dataset.actus === '1') afficherFilActus(); // retour à l'accueil CDO : fil à jour
   if (focus) $(`#h-step-${step}`).focus();
 }
 
@@ -4599,6 +4601,10 @@ async function creerFicheEtAjouter(forcer = false) {
     await refreshIndividus();
     const cree = state.individus.find((r) => r.id === (res.retValues || [])[0]) || state.individus.find((r) => r.cle === cle(nom, prenom, iso));
     if (!cree) throw new Error("la fiche créée est introuvable");
+    // Trace pour le fil d'actualités de la CDO (jamais affichée aux autres ERS : ni secteur, ni ERS d'origine)
+    if (state.ers && champsExistants(T_ALERTES_ERS, { Type: 1 }).Type) {
+      await grist.docApi.applyUserActions([['AddRecord', T_ALERTES_ERS, null, champsExistants(T_ALERTES_ERS, { Eleve: cree.id, Type: 'fiche_creee', Ers_demandeur: state.ers.email, Date_alerte: Math.floor(Date.now() / 1000), Etat: 'Nouvelle' })]]).catch(() => {});
+    }
     ajouterEleveAjout(cree);
   } catch (err) {
     notify('error', `Création de la fiche impossible : ${err.message}`);
@@ -4908,6 +4914,117 @@ async function chargerExclus() {
   }));
 }
 
+/* ------------------------------------------------------------------ */
+/* Fil d'actualités de la CDO                                          */
+/* ------------------------------------------------------------------ */
+const dateHeureFr = (sec) => (typeof sec === 'number' && sec > 0 ? new Date(sec * 1000).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' }) : '');
+const TAILLE_PAGE_ACTUS = 20;
+
+/** Événements, du plus récent au plus ancien : alertes (mouvements, corrections, reprises, fiches créées) et vœux saisis (regroupés par ERS et par tranche de 30 min). */
+async function chargerActus() {
+  const [tal, tv] = await Promise.all([lireTable(T_ALERTES_ERS).catch(() => null), lireTable(T_VOEUX).catch(() => null)]);
+  const parId = new Map(state.individus.map((r) => [r.id, r]));
+  const nomEleve = (id) => { const r = parId.get(id); return r ? `${r.nom} ${r.prenom}`.trim() : `élève n°${id}`; };
+  const evts = [];
+  if (tal && tal.Eleve) {
+    const txt = (col, i) => (tal[col] ? cellText(tal[col][i]).trim() : '');
+    tal.id.forEach((id, i) => {
+      const date = tal.Date_alerte && typeof tal.Date_alerte[i] === 'number' ? tal.Date_alerte[i] : 0;
+      const type = txt('Type', i) || (txt('Ers_origine', i) ? 'reprise' : '');
+      const par = txt('Demandeur', i) || txt('Ers_demandeur', i) || 'Un utilisateur';
+      const nom = nomEleve(tal.Eleve[i]);
+      const etab = txt('Etablissement', i);
+      const secteur = txt('Secteur', i);
+      const lieu = `${etab || 'un établissement'}${secteur ? ` (secteur ${secteur})` : ''}`;
+      if (type === 'arrivee') evts.push({ date, genre: 'Mouvement', badge: 'warning', texte: `${nom} est orienté(e) vers ${lieu}, par ${par}.` });
+      else if (type === 'depart') evts.push({ date, genre: 'Mouvement', badge: 'warning', texte: `${nom} quitte ${lieu} : ajouté(e) par ${par}.` });
+      else if (type === 'correction') evts.push({ date, genre: 'Coordonnées', badge: 'new', texte: `${par} a corrigé les coordonnées de ${nom}.`, detail: etab });
+      else if (type === 'fiche_creee') evts.push({ date, genre: 'Nouvelle fiche', badge: 'success', texte: `${par} a créé la fiche de ${nom}.` });
+      else evts.push({ date, genre: 'Reprise', badge: 'warning', texte: `${nom} est repris(e) par ${par} de la liste de ${txt('Ers_origine', i) || 'un autre ERS'}.` });
+    });
+  }
+  if (tv && tv.Eleve && tv.Date_saisie) {
+    const cible = String(anneeCible());
+    const lignes = tv.id.map((id, i) => ({ date: typeof tv.Date_saisie[i] === 'number' ? tv.Date_saisie[i] : 0, par: tv.Saisi_par ? cellText(tv.Saisi_par[i]).trim() : '', eleve: tv.Eleve[i], annee: tv.Annee_cible ? String(tv.Annee_cible[i]).trim() : cible }))
+      .filter((l) => l.date && l.annee === cible).sort((a, b) => a.date - b.date);
+    const clore = (g) => {
+      const noms = g.eleves.slice(0, 3).map(nomEleve).join(', ');
+      evts.push({ date: g.fin, genre: 'Vœux', badge: 'info', texte: `${g.par || 'Un utilisateur'} a saisi ${g.eleves.length} vœu${g.eleves.length > 1 ? 'x' : ''}.`, detail: `${noms}${g.eleves.length > 3 ? '…' : ''}` });
+    };
+    let g = null;
+    for (const l of lignes) {
+      if (g && g.par === l.par && l.date - g.fin <= 1800) { g.eleves.push(l.eleve); g.fin = l.date; } else { if (g) clore(g); g = { par: l.par, fin: l.date, eleves: [l.eleve] }; }
+    }
+    if (g) clore(g);
+  }
+  return evts.filter((e) => e.date).sort((a, b) => b.date - a.date);
+}
+
+function listeActus(evts) {
+  return h('ul', { class: 'fr-raw-list liste-actus' }, evts.map((e) => h('li', { class: 'fr-mb-1w' },
+    h('span', { class: `fr-badge fr-badge--${e.badge} fr-badge--sm fr-badge--no-icon fr-mr-1w` }, e.genre),
+    h('span', { class: 'fr-text--sm fr-hint-text fr-mr-1w nowrap' }, dateHeureFr(e.date)),
+    e.texte,
+    e.detail ? h('span', { class: 'fr-hint-text fr-text--sm' }, ` — ${e.detail}`) : null,
+  )));
+}
+
+/** Bloc de l'accueil CDO : les 5 dernières actualités et un lien vers la liste complète. */
+async function afficherFilActus() {
+  const zone = $('#fil-actus');
+  if (!zone) return;
+  zone.replaceChildren();
+  if (state.ers || state.role === 'pial') return;
+  let evts;
+  try { evts = await chargerActus(); } catch (_) { return; }
+  if (evts.length === 0) return;
+  zone.replaceChildren(h('div', { class: 'fr-callout fr-mb-4w', id: 'fil-actus-bloc' },
+    h('h3', { class: 'fr-callout__title' }, 'Dernières actualités'),
+    listeActus(evts.slice(0, 5)),
+    h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-btn--sm fr-mt-2w', id: 'btn-actus', title: 'Ouvrir la liste complète des actualités', onclick: () => openActus(retourAccueil()) }, `Voir toutes les actualités (${evts.length})`),
+  ));
+}
+
+async function openActus(retour = retourAccueil(), page = 1) {
+  if (state.edition) return gardeSortie(() => openActus(retour, page));
+  clearNotice();
+  let evts;
+  try {
+    viderCache();
+    evts = await chargerActus();
+  } catch (err) {
+    notify('error', `Lecture des actualités impossible : ${err.message}`);
+    return;
+  }
+  const pages = Math.max(1, Math.ceil(evts.length / TAILLE_PAGE_ACTUS));
+  const p = Math.min(Math.max(1, page), pages);
+  state.step = 0;
+  masquerPages();
+  $('#step-actus').hidden = false;
+  $('#stepper').replaceChildren(
+    h('div', { class: 'fr-stepper' },
+      h('h1', { class: 'fr-stepper__title', id: 'h-actus', tabindex: '-1' }, "Fil d'actualités"),
+      h('p', { class: 'fr-stepper__details' }, `${evts.length} événement${evts.length > 1 ? 's' : ''} : mouvements d'élèves entre secteurs, corrections de coordonnées, vœux saisis et fiches créées par les ERS, du plus récent au plus ancien.`),
+    ),
+    h('nav', { 'aria-label': 'Navigation', class: 'step-nav fr-mb-2w' },
+      h('button', { type: 'button', class: 'fr-btn fr-btn--tertiary fr-btn--sm fr-btn--icon-left fr-icon-arrow-left-s-line', title: 'Quitter cette page', onclick: () => { clearNotice(); retour.action(); } }, retour.libelle),
+    ),
+  );
+  const bouton = (n, libelle, titre) => h('button', { type: 'button', class: `fr-btn fr-btn--sm ${n === p ? '' : 'fr-btn--tertiary'}`, 'aria-current': n === p ? 'page' : null, title: titre, onclick: () => openActus(retour, n) }, libelle);
+  const numeros = [];
+  for (let n = 1; n <= pages; n += 1) if (n === 1 || n === pages || Math.abs(n - p) <= 2) numeros.push(n);
+  const pagination = pages <= 1 ? null : h('nav', { 'aria-label': 'Pages', class: 'fr-mt-3w' }, h('div', { class: 'fr-btns-group fr-btns-group--inline fr-btns-group--sm' },
+    p > 1 ? bouton(p - 1, 'Précédent', 'Page précédente') : null,
+    numeros.map((n, i) => [numeros[i - 1] && n - numeros[i - 1] > 1 ? h('span', { class: 'fr-mx-1v' }, '…') : null, bouton(n, String(n), `Page ${n}`)]),
+    p < pages ? bouton(p + 1, 'Suivant', 'Page suivante') : null,
+  ));
+  $('#actus').replaceChildren(...[
+    evts.length === 0 ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm' }, h('p', {}, "Aucune actualité pour l'instant.")) : listeActus(evts.slice((p - 1) * TAILLE_PAGE_ACTUS, p * TAILLE_PAGE_ACTUS)),
+    pagination,
+  ].flat(2).filter(Boolean));
+  $('#h-actus').focus();
+}
+
 async function openExclus(retour = retourAccueil(), { garder = false } = {}) {
   if (state.edition) return gardeSortie(() => openExclus(retour, { garder }));
   clearNotice();
@@ -5056,7 +5173,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207t';
+const VERSION_APP = '20261207u';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -5162,6 +5279,7 @@ async function init() {
     if (state.ers) await openErsAccueil({ focus: false });
     if (pied) pied.textContent += await comptesContacts().catch((err) => ` · Contacts : ${err.message}`);
     if (pied) pied.textContent += ` · Lecture (s) : ${[...durees].map(([t, d]) => `${t} ${d.toFixed(1)}`).join(', ')} ; total ${((Date.now() - t0) / 1000).toFixed(1)}`;
+    if (!state.ers) { document.body.dataset.actus = '1'; afficherFilActus(); }
     if (state.ers) { /* déjà traité */ } else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
   } catch (err) {
     notify('error', `Initialisation impossible : ${err.message}`);
