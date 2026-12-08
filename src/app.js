@@ -3740,7 +3740,7 @@ function rendreSecteur() {
           : null,
       ]),
     ),
-    sc.voeux ? h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-mb-2w bouton-ecriture', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves({ libelle: 'Revenir aux vœux ULIS n+1', action: () => openSecteur(sc.retour, { garder: true, voeux: true }) }) }, 'Nouveaux élèves et élèves hors secteur') : h('span'),
+    sc.voeux ? h('button', { type: 'button', class: 'fr-btn fr-btn--secondary fr-mb-2w bouton-ecriture', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves({ libelle: 'Revenir aux vœux ULIS n+1', action: () => openSecteur(sc.retour, { garder: true, voeux: true }) }) }, 'Ajouter des élèves (nouveaux ou hors de mon secteur)') : h('span'),
     etabs.some((e) => e.secteurNum === null) ? h('p', { class: 'fr-hint-text', id: 'secteur-inconnu' }, `${etabs.filter((e) => e.secteurNum === null).length} établissement(s) sans numéro de secteur reconnu : ils n'apparaissent pas quand un secteur est choisi.`) : h('span'),
     h('p', { role: 'status' }, `${liste.length} établissement${liste.length > 1 ? 's' : ''} · ${totalPresents} élève${totalPresents > 1 ? 's' : ''} présent${totalPresents > 1 ? 's' : ''}${totalPlaces ? ` sur ${totalPlaces} places (${totalPlaces - totalPresents >= 0 ? `${totalPlaces - totalPresents} libre${totalPlaces - totalPresents > 1 ? 's' : ''}` : `dépassement de ${totalPresents - totalPlaces}`})` : ''}`),
     blocCarte,
@@ -3855,7 +3855,7 @@ function colonnesVoeux() {
 /* ------------------------------------------------------------------ */
 /* Modèle de saisie d'un élève : page d'un établissement et module d'ajout */
 /* ------------------------------------------------------------------ */
-const NOTIF_VALEURS = ['Non saisi', 'Oui', 'Non'];
+const NOTIF_VALEURS = ['Non saisi', 'Oui', 'Non', 'Demande en cours']; // « Demande en cours » : première demande ou réexamen (GEVASCO 1D) pas encore notifié
 const NOTIF_DEFAUT = 'Non saisi';
 const ORIENTATIONS = [['', 'Non saisi'], ['reste', "Reste en ULIS dans l'établissement"], ['change', "Change d'ULIS"], ['sort', 'Sort du dispositif']];
 const MOUVEMENTS = [['', 'Non saisi'], ['maintien', 'Maintien'], ['passage', 'Passage']];
@@ -4275,7 +4275,7 @@ function rendreVoeuxEtab() {
     } }, 'Élève absent de la liste ? Créer sa fiche')),
     data.attendus.length === 0 ? null : h('div', { class: 'fr-mt-6w', id: 'voeux-attendus' },
       h('h2', { class: 'fr-h5' }, `Élèves attendus en plus à la rentrée (${data.attendus.length})`),
-      h('p', { class: 'fr-hint-text' }, "Élèves avec un vœu vers cet établissement, pas encore affectés ici. Pour les modifier : « Nouveaux élèves et élèves hors secteur » depuis l'accueil."),
+      h('p', { class: 'fr-hint-text' }, "Élèves avec un vœu vers cet établissement, pas encore affectés ici. Pour les modifier : « Ajouter des élèves (nouveaux ou hors de mon secteur) » depuis l'accueil."),
       h('div', { class: 'fr-table fr-table--no-caption' }, h('div', { class: 'fr-table__wrapper' }, h('div', { class: 'fr-table__container' }, h('div', { class: 'fr-table__content' },
         h('table', {}, h('caption', {}, 'Élèves attendus en plus'),
           h('thead', {}, h('tr', {}, ['Élève', 'Établissement actuel', 'Niveau n+1', 'Notifié ULIS', 'Remarques', ...(lectureSeule() ? [] : ['Action'])].map((t) => h('th', { scope: 'col' }, t)))),
@@ -4491,7 +4491,7 @@ async function openAjoutEleves(retour, { creation = false } = {}) {
     h(
       'div',
       { class: 'fr-stepper' },
-      h('h1', { class: 'fr-stepper__title', id: 'h-ajout', tabindex: '-1' }, `Nouveaux élèves et élèves hors secteur (rentrée ${anneeCible()})`),
+      h('h1', { class: 'fr-stepper__title', id: 'h-ajout', tabindex: '-1' }, `Ajouter des élèves (nouveaux ou hors de mon secteur) (rentrée ${anneeCible()})`),
       h('p', { class: 'fr-stepper__details' }, "Élèves pas encore en ULIS, ou venant d'un autre dispositif : chaque élève ajouté s'inscrit sous le précédent, avec le vœu d'établissement à saisir. Cliquez une seule fois sur le bouton « Valider les élèves ajoutés », en bas de la liste : tous les élèves sont alors enregistrés d'un coup, après une confirmation. Rien n'est enregistré avant."),
     ),
     h(
@@ -4849,9 +4849,9 @@ async function openErsAccueil({ focus = true } = {}) {
     h('p', { class: 'fr-hint-text' }, 'Les dispositifs ULIS de vos secteurs.'),
     tableau,
     tableauHors,
-    h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Nouveaux élèves et élèves hors secteur'),
-    h('p', { class: 'fr-hint-text' }, "Élèves à saisir qui ne sont pas dans un dispositif de mon secteur (nouveaux élèves, ou déjà en ULIS ailleurs) : liste, recherche, ajout, et notification ULIS au 01/09."),
-    h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves(retourAccueil) }, 'Nouveaux élèves et élèves hors secteur'),
+    h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Ajouter des élèves (nouveaux ou hors de mon secteur)'),
+    h('p', { class: 'fr-hint-text' }, "Pour saisir un vœu pour un élève qui n'est pas dans un dispositif de mon secteur : élève pas encore en ULIS (y compris une première demande ou un réexamen en cours), ou élève déjà en ULIS dans un autre secteur. Il ne s'agit pas des élèves hors département. Recherche, création de fiche, ajout et notification ULIS au 01/09."),
+    h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-ajout-eleve', title: "Ouvrir le module d'ajout d'élèves", onclick: () => openAjoutEleves(retourAccueil) }, 'Ajouter des élèves (nouveaux ou hors de mon secteur)'),
     h('h2', { class: 'fr-h5 fr-mt-6w' }, 'Mon accusé'),
     h('p', { class: 'fr-hint-text' }, `Récapitulatif de mes vœux (PDF et Excel) pour la rentrée ${anneeCible()}, envoyé à ${state.ers.email}.`),
     h('button', { class: 'fr-btn fr-btn--secondary bouton-ecriture', type: 'button', id: 'btn-accuse', title: 'Demander l\'envoi du récapitulatif de mes vœux par mail', onclick: demanderAccuse }, 'Recevoir mon accusé'),
@@ -5175,7 +5175,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261207x';
+const VERSION_APP = '20261208a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
