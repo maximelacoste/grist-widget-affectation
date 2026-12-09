@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, fichesSimilaires, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, fichesSimilaires, datePermutee, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -497,4 +497,36 @@ test('fichesSimilaires : doublons probables à la création de fiche', () => {
   assert.deepEqual(fichesSimilaires('Durand', 'Paul', '2015-06-06', ind), []);
   // même prénom seul ou même date seule : pas d'alerte
   assert.deepEqual(fichesSimilaires('Petit', 'Léa', '2014-05-12', ind), []);
+});
+
+test('datePermutee() : jour et deux derniers chiffres de l\'année échangés', () => {
+  assert.equal(datePermutee('2014-12-10'), '2010-12-14');
+  assert.equal(datePermutee('2010-12-14'), '2014-12-10');
+  assert.equal(datePermutee('2030-06-14'), '2014-06-30'); // date future d'un export mal lu
+  assert.equal(datePermutee('2011-11-11'), ''); // identique
+  assert.equal(datePermutee('2032-05-10'), ''); // jour 32 impossible
+  assert.equal(datePermutee('2030-02-15'), ''); // donnerait le 30 février
+  assert.equal(datePermutee('2000-05-10'), ''); // jour 00 impossible
+  assert.equal(datePermutee('1999-05-10'), ''); // année hors 20aa
+  assert.equal(datePermutee(''), '');
+  assert.equal(datePermutee(null), '');
+});
+
+test('fichesSimilaires : même nom et même date quel que soit le prénom, date inversée jour/année', () => {
+  const ind = [
+    { id: 1, nom: 'MARTIN', prenom: 'Marie-Ange', ddn: '2014-12-10' },
+    { id: 2, nom: 'MARTIN', prenom: 'Léa', ddn: '2010-12-14' },
+    { id: 3, nom: 'MARTIN', prenom: 'Zoé', ddn: '2010-12-14' },
+    { id: 4, nom: 'DURAND', prenom: 'Zoé', ddn: '2014-12-10' },
+  ];
+  // même nom et prénom à la date inversée, puis même nom et même date (prénom différent), puis même nom à la date inversée
+  assert.deepEqual(fichesSimilaires('Martin', 'Zoé', '2014-12-10', ind).map((x) => [x.row.id, x.raison]), [
+    [3, 'même nom et prénom, date de naissance inversée (jour et année)'],
+    [1, 'même nom et même date de naissance, prénom différent'],
+    [2, 'même nom, date de naissance inversée (jour et année)'],
+  ]);
+  // date inversée, prénom différent
+  assert.deepEqual(fichesSimilaires('Martin', 'Chloé', '2014-12-10', ind).map((x) => x.row.id), [1, 2, 3]);
+  // autre nom, même date : pas signalé par cette règle
+  assert.ok(!fichesSimilaires('Martin', 'Chloé', '2014-12-10', ind).some((x) => x.row.id === 4));
 });

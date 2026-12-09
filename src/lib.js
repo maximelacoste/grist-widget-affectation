@@ -56,6 +56,21 @@ export function distanceTexte(a, b) {
   return prec[b.length];
 }
 
+/**
+ * Date permutée d'une date AAAA-MM-JJ : jour et deux derniers chiffres de l'année échangés (« 2014-12-10 » donne
+ * « 2010-12-14 »), défaut fréquent des exports lus en aa/mm/jj au lieu de jj/mm/aa. '' si l'année n'est pas 20aa,
+ * si la date permutée est identique ou si elle n'existe pas dans le calendrier (année 2000 ou 2032 : jour 00 ou 32).
+ */
+export function datePermutee(iso) {
+  const m = /^20(\d{2})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return '';
+  const [, aa, mm, jj] = m;
+  const autre = `20${jj}-${mm}-${aa}`;
+  if (autre === iso) return '';
+  const d = new Date(`${autre}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === autre ? autre : '';
+}
+
 /** Deux dates AAAA-MM-JJ « presque » égales : un seul caractère de différence, ou jour et mois inversés. */
 function dateProche(a, b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b || '')) return false;
@@ -68,13 +83,15 @@ function dateProche(a, b) {
 /**
  * Fiches d'Individus identiques ou très proches de (nom, prénom, date de naissance) saisis, pour éviter un doublon.
  * Deux cas : même date de naissance avec nom et prénom proches (fautes de frappe, accents, nom et prénom inversés, nom composé
- * incomplet) ; ou même nom et prénom avec une date de naissance proche (un chiffre faux, jour et mois inversés). Renvoie
- * `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
+ * incomplet) ; ou même nom et prénom avec une date de naissance proche (un chiffre faux, jour et mois inversés). Aussi : même
+ * nom et même date quel que soit le prénom (souvent écrit autrement), et même nom avec la date inversée jour/année
+ * (`datePermutee`, défaut d'export aa/mm/jj). Renvoie `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
  */
 export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
   const n = norm(nom);
   const p = norm(prenom);
   if (!n || !p) return [];
+  const perm = datePermutee(iso);
   const inclus = (x, y) => x.length >= 3 && y.length >= 3 && (x.includes(y) || y.includes(x));
   const out = [];
   for (const r of individus) {
@@ -89,6 +106,9 @@ export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
     if (memeDdn) {
       if (proche === 0) out.push({ row: r, score: 0, raison: n === rn && p === rp ? 'même nom, prénom et date de naissance' : 'nom et prénom inversés, même date de naissance' });
       else if (proche <= 3 || (inclus(n, rn) && dP <= 2) || (inclus(p, rp) && dN <= 2)) out.push({ row: r, score: 1 + proche, raison: 'même date de naissance, nom ou prénom très proche' });
+      else if (dN === 0) out.push({ row: r, score: 6, raison: 'même nom et même date de naissance, prénom différent' });
+    } else if (perm && dN === 0 && r.ddn === perm) {
+      out.push({ row: r, score: dP === 0 ? 2 : 7, raison: dP === 0 ? 'même nom et prénom, date de naissance inversée (jour et année)' : 'même nom, date de naissance inversée (jour et année)' });
     } else if (iso && proche === 0 && (dateProche(iso, r.ddn) || (r.ddn && r.ddn.slice(0, 4) === iso.slice(0, 4)))) {
       out.push({ row: r, score: 10, raison: 'même nom et prénom, date de naissance proche' });
     } else if (iso && proche <= 1 && dateProche(iso, r.ddn)) {

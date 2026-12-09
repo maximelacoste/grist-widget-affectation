@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- 2026-12-09 (a) : Création de fiche (module « Ajouter des élèves » des ERS et formulaire « Créer une fiche élève ») : l'alerte « élève très proche » signale aussi une fiche **de même nom et même date de naissance quel que soit le prénom** (souvent écrit autrement), et une fiche de même nom à la **date inversée jour/année** (défaut d'export aa/mm/jj, par exemple 14/12/2010 pour 10/12/2014). Le formulaire « Créer une fiche élève » affiche désormais ces fiches en tête, avec leur motif. Nouvelle fonction `datePermutee` (`src/lib.js`), tests ajoutés.
 - 2026-12-08 (a) : Notification rentrée : nouvelle valeur « Demande en cours » (première demande ou réexamen GEVASCO 1D, pas encore notifié), visible dans la liste des attendus de l'établissement. Le module « Nouveaux élèves et élèves hors secteur » devient « Ajouter des élèves (nouveaux ou hors de mon secteur) » avec une explication.
 - 2026-12-07 (x) : Nouveaux élèves / hors secteur : un vœu déjà saisi hors de mon secteur (ex. Blagnac) n'est plus effacé à l'affichage par le filtre « mon secteur », et reste proposé dans le menu.
 - Fil d'actualités : les dates de saisie des vœux (colonne de type Any, valeur `['D', secondes, fuseau]`) sont lues ; elles étaient ignorées, d'où un fil presque vide.

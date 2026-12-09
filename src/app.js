@@ -1,4 +1,4 @@
-import { fichesSimilaires, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261203f';
+import { fichesSimilaires, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261209a';
 import { attachSuggest } from './suggest.js?v=20261203f';
 import { creerCarte } from './carte.js?v=20261203f';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
@@ -681,7 +681,13 @@ function majProches() {
     zone.replaceChildren();
     return;
   }
-  const { total, rows } = rechercheLibre(state.individus, `${nom} ${prenom}`.trim(), 5);
+  // fiches très proches (même date et prénom différent, date inversée jour/année, fautes de frappe) en tête, puis la recherche libre
+  const similaires = fichesSimilaires(nom, prenom, iso, state.individus);
+  const motif = new Map(similaires.map((x) => [x.row.id, x.raison]));
+  const libre = rechercheLibre(state.individus, `${nom} ${prenom}`.trim(), 5);
+  const autres = libre.rows.filter((r) => !motif.has(r.id));
+  const rows = [...similaires.map((x) => x.row), ...autres].slice(0, Math.max(5, similaires.length));
+  const total = similaires.length + autres.length + Math.max(0, libre.total - libre.rows.length);
   if (total === 0) {
     zone.replaceChildren();
     return;
@@ -700,6 +706,7 @@ function majProches() {
             'li',
             {},
             libelleEleve(r),
+            motif.has(r.id) ? h('span', { class: 'fr-badge fr-badge--warning fr-badge--sm fr-badge--no-icon fr-ml-1w' }, motif.get(r.id)) : null,
             ' ',
             h('button', { class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', type: 'button', title: "C'est le même élève : utiliser cette fiche existante au lieu d'en créer une", onclick: () => chooseEleve(r, { affecterA: state.createCtx ? state.createCtx.etabId : null }) }, 'Affecter'),
           ),
@@ -5175,7 +5182,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261208a';
+const VERSION_APP = '20261209a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
