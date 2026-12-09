@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, fichesSimilaires, datePermutee, identitesAProposer, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, fichesSimilaires, datePermutee, identitesAProposer, dateUnElement, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -540,12 +540,31 @@ test('identitesAProposer : écritures connues différentes de la saisie', () => 
     { nom: 'MARTIN', prenom: 'Zoé', ddn: '10/12/2014' }, // mal formée
   ];
   assert.deepEqual(identitesAProposer(connues, 'Martin', 'Zoé', '2014-12-10'), [
-    { nom: 'MARTIN', prenom: 'Marie-Zoé', ddn: '2014-12-10', inversee: false },
-    { nom: 'MARTIN', prenom: 'Zoé', ddn: '2010-12-14', inversee: true },
+    { nom: 'MARTIN', prenom: 'Marie-Zoé', ddn: '2014-12-10', dateDifferente: false },
+    { nom: 'MARTIN', prenom: 'Zoé', ddn: '2010-12-14', dateDifferente: true },
   ]);
   // la saisie a déjà la bonne écriture : rien à proposer
   assert.deepEqual(identitesAProposer(connues, 'Martin', 'Marie zoe', '2014-12-10'), []);
   // réponse absente ou invalide du service : rien
   assert.deepEqual(identitesAProposer(null, 'Martin', 'Zoé', '2014-12-10'), []);
   assert.deepEqual(identitesAProposer({}, 'Martin', 'Zoé', '2014-12-10'), []);
+});
+
+test('dateUnElement : un seul élément de date différent, ou jour et mois inversés', () => {
+  assert.equal(dateUnElement('2014-12-10', '2014-12-11'), true); // jour
+  assert.equal(dateUnElement('2014-12-10', '2014-11-10'), true); // mois
+  assert.equal(dateUnElement('2014-12-10', '2015-12-10'), true); // année
+  assert.equal(dateUnElement('2014-12-10', '2014-10-12'), true); // jour et mois inversés
+  assert.equal(dateUnElement('2014-12-10', '2015-11-10'), false); // deux éléments
+  assert.equal(dateUnElement('2014-12-10', '2014-12-10'), false); // identique
+  assert.equal(dateUnElement('2014-12-10', ''), false);
+});
+
+test('fichesSimilaires : nom et prénom à 2 lettres près avec une erreur sur le jour, le mois ou l\'année', () => {
+  const ind = [
+    { id: 1, nom: 'MARTINS', prenom: 'Zoey', ddn: '2015-12-10' }, // année fausse, 1 lettre sur le nom et le prénom
+    { id: 2, nom: 'MARTIN', prenom: 'Léonie', ddn: '2014-12-11' }, // jour faux, prénom éloigné : non
+    { id: 3, nom: 'MARTIN', prenom: 'Zoé', ddn: '2015-11-10' }, // deux éléments : non (hors même année)
+  ];
+  assert.deepEqual(fichesSimilaires('Martin', 'Zoé', '2014-12-10', ind).map((x) => x.row.id), [1]);
 });

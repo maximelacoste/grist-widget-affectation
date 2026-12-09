@@ -86,7 +86,7 @@ export function identitesAProposer(liste, nom, prenom, iso, limite = 5) {
     const k = cle(x.nom, x.prenom, x.ddn);
     if (vues.has(k)) continue;
     vues.add(k);
-    out.push({ nom: String(x.nom).trim(), prenom: String(x.prenom).trim(), ddn: x.ddn, inversee: x.ddn !== iso });
+    out.push({ nom: String(x.nom).trim(), prenom: String(x.prenom).trim(), ddn: x.ddn, dateDifferente: x.ddn !== iso });
   }
   return out.slice(0, limite);
 }
@@ -100,12 +100,21 @@ function dateProche(a, b) {
   return a.slice(0, 4) === b.slice(0, 4) && a.slice(5, 7) === b.slice(8, 10) && a.slice(8, 10) === b.slice(5, 7);
 }
 
+/** Deux dates AAAA-MM-JJ qui ne diffèrent que par un seul élément (jour, mois ou année), ou par le jour et le mois inversés. */
+export function dateUnElement(a, b) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b || '') || a === b) return false;
+  const [a1, m1, j1] = a.split('-');
+  const [a2, m2, j2] = b.split('-');
+  return [a1 !== a2, m1 !== m2, j1 !== j2].filter(Boolean).length === 1 || (a1 === a2 && m1 === j2 && j1 === m2);
+}
+
 /**
  * Fiches d'Individus identiques ou très proches de (nom, prénom, date de naissance) saisis, pour éviter un doublon.
  * Deux cas : même date de naissance avec nom et prénom proches (fautes de frappe, accents, nom et prénom inversés, nom composé
  * incomplet) ; ou même nom et prénom avec une date de naissance proche (un chiffre faux, jour et mois inversés). Aussi : même
  * nom et même date quel que soit le prénom (souvent écrit autrement), et même nom avec la date inversée jour/année
- * (`datePermutee`, défaut d'export aa/mm/jj). Renvoie `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
+ * (`datePermutee`, défaut d'export aa/mm/jj), et nom et prénom à 2 lettres près avec un seul élément de date différent
+ * (`dateUnElement` : jour, mois ou année). Renvoie `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
  */
 export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
   const n = norm(nom);
@@ -133,6 +142,8 @@ export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
       out.push({ row: r, score: 10, raison: 'même nom et prénom, date de naissance proche' });
     } else if (iso && proche <= 1 && dateProche(iso, r.ddn)) {
       out.push({ row: r, score: 11, raison: 'nom ou prénom proche, date de naissance proche' });
+    } else if (iso && dN <= 2 && dP <= 2 && dateUnElement(iso, r.ddn)) {
+      out.push({ row: r, score: 12, raison: 'nom et prénom proches, un élément de la date de naissance différent' });
     }
   }
   return out.sort((x, y) => x.score - y.score).slice(0, limite);

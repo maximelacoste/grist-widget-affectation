@@ -1,4 +1,4 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261209c';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261209d';
 import { attachSuggest } from './suggest.js?v=20261203f';
 import { creerCarte } from './carte.js?v=20261203f';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
@@ -67,8 +67,8 @@ const P2_COLONNES = {
 // adresse est envoyé à ce service public : passer à `false` pour désactiver sans toucher au reste.
 const ADRESSE_SUGGESTIONS = true;
 
-// Vérification d'identité à la création d'une fiche (workflow n8n de l'incubateur) : nom + date de naissance saisis, réponse
-// limitée aux identités connues (nom, prénom, date). Non bloquante : délai court, toute erreur = aucune proposition, la
+// Vérification d'identité à la création d'une fiche (workflow n8n de l'incubateur) : nom, prénom et date de naissance saisis,
+// réponse limitée aux identités connues proches (nom, prénom, date ; tolérance graduée côté workflow). Non bloquante : délai court, toute erreur = aucune proposition, la
 // saisie continue normalement. Chaîne vide : vérification désactivée (penser aussi à la CSP, `connect-src`, dans index.html).
 const SERVICE_IDENTITE = 'https://n8n.incubateur.education.gouv.fr/webhook/ulisse-identite-mdph';
 const DELAI_IDENTITE_MS = 3500;
@@ -2129,7 +2129,7 @@ async function validerCreation() {
     }
     if (controlesCreation.id !== key) {
       zoneCtrl.replaceChildren(h('p', { class: 'fr-hint-text', role: 'status' }, 'Vérification de l’identité…'));
-      const connues = identitesAProposer(await identitesConnues(nom, iso), nom, prenom, iso);
+      const connues = identitesAProposer(await identitesConnues(nom, prenom, iso), nom, prenom, iso);
       zoneCtrl.replaceChildren();
       if (connues.length) {
         const reprendre = (x) => {
@@ -2143,10 +2143,10 @@ async function validerCreation() {
           relancer();
         };
         zoneCtrl.replaceChildren(h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mb-2w', role: 'alert' },
-          h('h3', { class: 'fr-alert__title' }, connues.length > 1 ? 'Identités déjà connues pour ce nom et cette date de naissance' : 'Identité déjà connue pour ce nom et cette date de naissance'),
+          h('h3', { class: 'fr-alert__title' }, connues.length > 1 ? 'Identités proches déjà connues' : 'Identité proche déjà connue'),
           h('p', {}, "Si c'est le même élève, reprenez cette écriture : sa fiche sera reliée aux informations existantes."),
           h('ul', {}, connues.map((x) => h('li', { class: 'fr-mb-1w' },
-            h('strong', {}, `${x.nom} ${x.prenom}`.trim()), `, né(e) le ${formatDateFr(x.ddn)}${x.inversee ? ' (date inversée jour/année par rapport à la saisie)' : ''} `,
+            h('strong', {}, `${x.nom} ${x.prenom}`.trim()), `, né(e) le ${formatDateFr(x.ddn)}${x.dateDifferente ? ' (date de naissance différente de la saisie)' : ''} `,
             h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', title: "C'est le même élève : la fiche est créée avec cette écriture", onclick: () => reprendre(x) }, 'Reprendre cette écriture'),
           ))),
           h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: "Ce n'est pas le même élève, ou ma saisie est la bonne : la fiche est créée telle que saisie", onclick: () => { controlesCreation.id = key; relancer(); } }, 'Garder ma saisie et créer la fiche'),
@@ -4659,7 +4659,7 @@ function avecDelai(promesse, ms) {
  * Identités déjà connues pour ce nom et cette date de naissance (ou la date inversée jour/année), via le service de
  * vérification. Jamais bloquant : sans service, sans réponse dans le délai, ou en cas d'erreur, renvoie [].
  */
-async function identitesConnues(nom, iso) {
+async function identitesConnues(nom, prenom, iso) {
   if (!SERVICE_IDENTITE || !grist.docApi.getAccessToken) return [];
   const ctrl = new AbortController();
   const travail = (async () => {
@@ -4670,7 +4670,7 @@ async function identitesConnues(nom, iso) {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ nom, ddn: iso, jeton: token, baseUrl }),
+      body: JSON.stringify({ nom, prenom, ddn: iso, jeton: token, baseUrl }),
     });
     if (!r.ok) return [];
     const j = await r.json();
@@ -4735,7 +4735,7 @@ async function creerFicheEtAjouterInterne(forcer, sansIdentite) {
     // pour que la fiche ait la même clé que les informations à venir. Non bloquant : sans réponse, on crée la fiche.
     if (!sansIdentite) {
       $('#cr-similaires')?.replaceChildren(h('p', { class: 'fr-hint-text fr-mt-2w', role: 'status' }, 'Vérification de l’identité…'));
-      const connues = identitesAProposer(await identitesConnues(nom, iso), nom, prenom, iso);
+      const connues = identitesAProposer(await identitesConnues(nom, prenom, iso), nom, prenom, iso);
       $('#cr-similaires')?.replaceChildren();
       if (connues.length) {
         const reprendre = (x) => {
@@ -4746,10 +4746,10 @@ async function creerFicheEtAjouterInterne(forcer, sansIdentite) {
           creerFicheEtAjouter(false, true);
         };
         $('#cr-similaires').replaceChildren(h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mt-2w', role: 'alert' },
-          h('h3', { class: 'fr-alert__title' }, connues.length > 1 ? 'Identités déjà connues pour ce nom et cette date de naissance' : 'Identité déjà connue pour ce nom et cette date de naissance'),
+          h('h3', { class: 'fr-alert__title' }, connues.length > 1 ? 'Identités proches déjà connues' : 'Identité proche déjà connue'),
           h('p', {}, "Si c'est le même élève, reprenez cette écriture : sa fiche sera reliée aux informations existantes."),
           h('ul', {}, connues.map((x) => h('li', { class: 'fr-mb-1w' },
-            h('strong', {}, `${x.nom} ${x.prenom}`.trim()), `, né(e) le ${formatDateFr(x.ddn)}${x.inversee ? ' (date inversée jour/année par rapport à la saisie)' : ''} `,
+            h('strong', {}, `${x.nom} ${x.prenom}`.trim()), `, né(e) le ${formatDateFr(x.ddn)}${x.dateDifferente ? ' (date de naissance différente de la saisie)' : ''} `,
             h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', title: "C'est le même élève : la fiche est créée avec cette écriture", onclick: () => reprendre(x) }, 'Reprendre cette écriture'),
           ))),
           h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: "Ce n'est pas le même élève, ou ma saisie est la bonne : la fiche est créée telle que saisie", onclick: () => creerFicheEtAjouter(true, true) }, 'Garder ma saisie et créer la fiche'),
@@ -5337,7 +5337,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261209c';
+const VERSION_APP = '20261209d';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
