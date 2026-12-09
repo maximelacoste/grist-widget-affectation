@@ -7,7 +7,7 @@
   <!-- Politique de sécurité de contenu : seuls les fichiers de ce dépôt peuvent s'exécuter ; seul appel réseau autorisé :
        l'autocomplétion d'adresse (Géoplateforme IGN). Si le widget reste blanc après une modification, ouvrir la console du
        navigateur et chercher « Refused to … » : la règle concernée est à ajuster ici. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://data.geopf.fr; font-src 'self'; connect-src https://data.geopf.fr; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://data.geopf.fr; font-src 'self'; connect-src https://data.geopf.fr https://n8n.incubateur.education.gouv.fr; base-uri 'none'; form-action 'none'">
   <title>⛵ ULISse - Suivi des Élèves</title>
   <!-- DSFR auto-hébergé : voir README (npm install && npm run vendor). -->
   <link rel="stylesheet" href="vendor/dsfr/dsfr.min.css">
@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-business/icons-business.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-device/icons-device.min.css">
   <link rel="stylesheet" href="vendor/dsfr/utility/icons/icons-user/icons-user.min.css">
-  <link rel="stylesheet" href="src/style.css?v=20261209a">
+  <link rel="stylesheet" href="src/style.css?v=20261209b">
   <!-- API de plugin Grist : copie datée de l'instance (vendor/grist/VERSION : source, date, empreinte SHA-256), pour ne charger
        aucun script depuis un site tiers. Mise à jour volontaire : sh scripts/vendor-grist-api.sh https://<instance> -->
   <script src="vendor/grist/grist-plugin-api.js"></script>
@@ -191,7 +191,7 @@
 
   <script type="module" src="vendor/dsfr/dsfr.module.min.js"></script>
   <script nomodule src="vendor/dsfr/dsfr.nomodule.min.js"></script>
-  <script src="src/garde.js?v=20261209a"></script>
-  <script type="module" src="src/app.js?v=20261209a"></script>
+  <script src="src/garde.js?v=20261209b"></script>
+  <script type="module" src="src/app.js?v=20261209b"></script>
 </body>
 </html>

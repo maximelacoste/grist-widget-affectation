@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, fichesSimilaires, datePermutee, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, fichesSimilaires, datePermutee, identitesAProposer, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -529,4 +529,23 @@ test('fichesSimilaires : même nom et même date quel que soit le prénom, date 
   assert.deepEqual(fichesSimilaires('Martin', 'Chloé', '2014-12-10', ind).map((x) => x.row.id), [1, 2, 3]);
   // autre nom, même date : pas signalé par cette règle
   assert.ok(!fichesSimilaires('Martin', 'Chloé', '2014-12-10', ind).some((x) => x.row.id === 4));
+});
+
+test('identitesAProposer : écritures connues différentes de la saisie', () => {
+  const connues = [
+    { nom: 'MARTIN', prenom: 'Marie-Zoé', ddn: '2014-12-10' },
+    { nom: 'MARTIN', prenom: 'Marie Zoé', ddn: '2014-12-10' }, // même clé que la précédente : une seule fois
+    { nom: 'MARTIN', prenom: 'Zoé', ddn: '2010-12-14' },
+    { nom: '', prenom: 'X', ddn: '2014-12-10' }, // mal formée
+    { nom: 'MARTIN', prenom: 'Zoé', ddn: '10/12/2014' }, // mal formée
+  ];
+  assert.deepEqual(identitesAProposer(connues, 'Martin', 'Zoé', '2014-12-10'), [
+    { nom: 'MARTIN', prenom: 'Marie-Zoé', ddn: '2014-12-10', inversee: false },
+    { nom: 'MARTIN', prenom: 'Zoé', ddn: '2010-12-14', inversee: true },
+  ]);
+  // la saisie a déjà la bonne écriture : rien à proposer
+  assert.deepEqual(identitesAProposer(connues, 'Martin', 'Marie zoe', '2014-12-10'), []);
+  // réponse absente ou invalide du service : rien
+  assert.deepEqual(identitesAProposer(null, 'Martin', 'Zoé', '2014-12-10'), []);
+  assert.deepEqual(identitesAProposer({}, 'Martin', 'Zoé', '2014-12-10'), []);
 });

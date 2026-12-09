@@ -71,6 +71,26 @@ export function datePermutee(iso) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === autre ? autre : '';
 }
 
+/**
+ * Identités connues à proposer à la création d'une fiche : celles renvoyées par le service de vérification (nom, prénom,
+ * date AAAA-MM-JJ) dont l'écriture diffère de la saisie. Si l'une est identique à la saisie (même clé), rien n'est proposé :
+ * la fiche aura déjà la bonne écriture. Les entrées mal formées sont ignorées. Au plus `limite` identités.
+ */
+export function identitesAProposer(liste, nom, prenom, iso, limite = 5) {
+  const valides = (Array.isArray(liste) ? liste : []).filter((x) => x && norm(x.nom) && norm(x.prenom) && /^\d{4}-\d{2}-\d{2}$/.test(String(x.ddn || '')));
+  const saisie = cle(nom, prenom, iso);
+  if (valides.some((x) => cle(x.nom, x.prenom, x.ddn) === saisie)) return [];
+  const vues = new Set();
+  const out = [];
+  for (const x of valides) {
+    const k = cle(x.nom, x.prenom, x.ddn);
+    if (vues.has(k)) continue;
+    vues.add(k);
+    out.push({ nom: String(x.nom).trim(), prenom: String(x.prenom).trim(), ddn: x.ddn, inversee: x.ddn !== iso });
+  }
+  return out.slice(0, limite);
+}
+
 /** Deux dates AAAA-MM-JJ « presque » égales : un seul caractère de différence, ou jour et mois inversés. */
 function dateProche(a, b) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b || '')) return false;
