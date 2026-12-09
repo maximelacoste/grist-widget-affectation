@@ -1,4 +1,4 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261209b';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261209c';
 import { attachSuggest } from './suggest.js?v=20261203f';
 import { creerCarte } from './carte.js?v=20261203f';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
@@ -649,6 +649,9 @@ function gotoCreate(arg) {
   if (state.edition) return gardeSortie(() => gotoCreate(arg));
   state.createCtx = arg && typeof arg.etabId === 'number' ? { etabId: arg.etabId } : null;
   clearNotice();
+  controlesCreation.sim = '';
+  controlesCreation.id = '';
+  $('#create-controles')?.replaceChildren();
   state.step = 0;
   masquerPages();
   $('#step-create').hidden = false;
@@ -722,7 +725,7 @@ function majProches() {
     ),
   );
 }
-for (const id of ['c-nom', 'c-prenom', 'c-ddn']) $(`#${id}`).addEventListener('input', majProches);
+for (const id of ['c-nom', 'c-prenom', 'c-ddn']) $(`#${id}`).addEventListener('input', () => { $('#create-controles')?.replaceChildren(); majProches(); });
 $('#btn-cancel-create').addEventListener('click', sortirCreation);
 
 $('#btn-show-create').addEventListener('click', gotoCreate);
@@ -2033,8 +2036,32 @@ function collectManual() {
   return ok ? out : null;
 }
 
+/** Choix « créer quand même » de la page de création, par clé nom|prénom|date : `sim` (fiches proches), `id` (identité connue). */
+const controlesCreation = { sim: '', id: '' };
+let validationCreationEnCours = false;
+
+/** Zone des contrôles avant création, juste sous la liste des fiches proches (créée au premier besoin). */
+function zoneControlesCreation() {
+  let z = $('#create-controles');
+  if (!z) {
+    z = h('div', { id: 'create-controles' });
+    $('#create-proches').after(z);
+  }
+  return z;
+}
+
 $('#form-create').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (validationCreationEnCours) return; // double clic pendant la vérification d'identité : une seule validation à la fois
+  validationCreationEnCours = true;
+  try {
+    await validerCreation();
+  } finally {
+    validationCreationEnCours = false;
+  }
+});
+
+async function validerCreation() {
   clearNotice();
   const form = $('#form-create');
   clearFieldErrors(form);
@@ -2079,6 +2106,55 @@ $('#form-create').addEventListener('submit', async (e) => {
       await chooseEleve(existant, { keepNotice: true, affecterA: state.createCtx ? state.createCtx.etabId : null });
       return;
     }
+    // Mêmes contrôles que dans « Ajouter des élèves » : fiche très proche, puis identité déjà connue sous une autre écriture.
+    // Chaque choix « créer quand même » vaut pour cette saisie précise (nom, prénom, date) ; la vérification d'identité n'est jamais bloquante.
+    const zoneCtrl = zoneControlesCreation();
+    zoneCtrl.replaceChildren();
+    const relancer = () => form.requestSubmit();
+    const affecterA = state.createCtx ? state.createCtx.etabId : null;
+    if (controlesCreation.sim !== key) {
+      const proches = fichesSimilaires(nom, prenom, iso, state.individus);
+      if (proches.length) {
+        zoneCtrl.replaceChildren(h('div', { class: 'fr-alert fr-alert--warning fr-alert--sm fr-mb-2w', role: 'alert' },
+          h('h3', { class: 'fr-alert__title' }, proches.length > 1 ? 'Des élèves très proches existent déjà : vérifiez avant de créer une fiche' : 'Un élève très proche existe déjà : vérifiez avant de créer une fiche'),
+          h('ul', {}, proches.map((x) => h('li', { class: 'fr-mb-1w' },
+            h('strong', {}, `${x.row.nom} ${x.row.prenom}`.trim()), `, né(e) le ${x.row.ddn ? formatDateFr(x.row.ddn) : 'date inconnue'} (${x.raison}) `,
+            h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', title: "C'est le même élève : on utilise sa fiche existante, sans en créer une autre", onclick: () => { zoneCtrl.replaceChildren(); chooseEleve(x.row, { affecterA }); } }, "C'est lui / elle : utiliser cette fiche"),
+          ))),
+          h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: "Ce n'est pas le même élève : on poursuit la création", onclick: () => { controlesCreation.sim = key; relancer(); } }, "Ce n'est pas le même élève : créer la fiche"),
+        ));
+        zoneCtrl.scrollIntoView({ block: 'center' });
+        return;
+      }
+    }
+    if (controlesCreation.id !== key) {
+      zoneCtrl.replaceChildren(h('p', { class: 'fr-hint-text', role: 'status' }, 'Vérification de l’identité…'));
+      const connues = identitesAProposer(await identitesConnues(nom, iso), nom, prenom, iso);
+      zoneCtrl.replaceChildren();
+      if (connues.length) {
+        const reprendre = (x) => {
+          $('#c-nom').value = x.nom;
+          $('#c-prenom').value = x.prenom;
+          $('#c-ddn').value = x.ddn;
+          const k = cle(x.nom, x.prenom, x.ddn);
+          controlesCreation.id = k; // l'écriture reprise est celle connue : pas de nouvelle vérification
+          if (controlesCreation.sim === key) controlesCreation.sim = '';
+          majProches();
+          relancer();
+        };
+        zoneCtrl.replaceChildren(h('div', { class: 'fr-alert fr-alert--info fr-alert--sm fr-mb-2w', role: 'alert' },
+          h('h3', { class: 'fr-alert__title' }, connues.length > 1 ? 'Identités déjà connues pour ce nom et cette date de naissance' : 'Identité déjà connue pour ce nom et cette date de naissance'),
+          h('p', {}, "Si c'est le même élève, reprenez cette écriture : sa fiche sera reliée aux informations existantes."),
+          h('ul', {}, connues.map((x) => h('li', { class: 'fr-mb-1w' },
+            h('strong', {}, `${x.nom} ${x.prenom}`.trim()), `, né(e) le ${formatDateFr(x.ddn)}${x.inversee ? ' (date inversée jour/année par rapport à la saisie)' : ''} `,
+            h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--secondary fr-ml-1w', title: "C'est le même élève : la fiche est créée avec cette écriture", onclick: () => reprendre(x) }, 'Reprendre cette écriture'),
+          ))),
+          h('button', { type: 'button', class: 'fr-btn fr-btn--sm fr-btn--tertiary', title: "Ce n'est pas le même élève, ou ma saisie est la bonne : la fiche est créée telle que saisie", onclick: () => { controlesCreation.id = key; relancer(); } }, 'Garder ma saisie et créer la fiche'),
+        ));
+        zoneCtrl.scrollIntoView({ block: 'center' });
+        return;
+      }
+    }
     const creer = async () => {
       try {
         viderCache();
@@ -2099,7 +2175,7 @@ $('#form-create').addEventListener('submit', async (e) => {
   } catch (err) {
     notify('error', `Création impossible : ${err.message}`);
   }
-});
+}
 
 async function chooseEleve(row, { keepNotice = false, affecterA = null } = {}) {
   if (state.edition) return gardeSortie(() => chooseEleve(row, { keepNotice, affecterA }));
@@ -5261,7 +5337,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261209b';
+const VERSION_APP = '20261209c';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
