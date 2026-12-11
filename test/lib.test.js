@@ -568,3 +568,20 @@ test('fichesSimilaires : nom et prénom à 2 lettres près avec une erreur sur l
   ];
   assert.deepEqual(fichesSimilaires('Martin', 'Zoé', '2014-12-10', ind).map((x) => x.row.id), [1]);
 });
+
+test('fichesSimilaires : fiche existante sans date de naissance', () => {
+  const ind = [
+    { id: 1, nom: 'MARTIN', prenom: 'Léa', ddn: '' },
+    { id: 2, nom: 'MARTINS', prenom: 'Lea', ddn: '' },
+    { id: 3, nom: 'MARTIN', prenom: 'Zoé', ddn: '' },
+    { id: 4, nom: 'DURAND', prenom: 'Paul', ddn: '' },
+  ];
+  // même nom et prénom (accent près) : signalée en premier ; une lettre de plus sur le nom : signalée ensuite
+  const r = fichesSimilaires('Martin', 'Lea', '2014-05-12', ind);
+  assert.deepEqual(r.map((x) => x.row.id), [1, 2]);
+  assert.match(r[0].raison, /sans date de naissance/);
+  // saisie sans date : la règle s'applique aussi
+  assert.deepEqual(fichesSimilaires('Martin', 'Léa', '', ind).map((x) => x.row.id), [1, 2]);
+  // prénom différent ou autre personne : pas d'alerte
+  assert.deepEqual(fichesSimilaires('Durand', 'Léa', '2014-05-12', ind), []);
+});

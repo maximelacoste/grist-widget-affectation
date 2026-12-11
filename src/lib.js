@@ -114,7 +114,8 @@ export function dateUnElement(a, b) {
  * incomplet) ; ou même nom et prénom avec une date de naissance proche (un chiffre faux, jour et mois inversés). Aussi : même
  * nom et même date quel que soit le prénom (souvent écrit autrement), et même nom avec la date inversée jour/année
  * (`datePermutee`, défaut d'export aa/mm/jj), et nom et prénom à 2 lettres près avec un seul élément de date différent
- * (`dateUnElement` : jour, mois ou année). Renvoie `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
+ * (`dateUnElement` : jour, mois ou année). Une fiche existante sans date de naissance est signalée si son nom et son prénom
+ * sont identiques ou à une lettre près chacun. Renvoie `[{ row, raison, score }]`, du plus proche au moins proche, limité à `limite` fiches.
  */
 export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
   const n = norm(nom);
@@ -132,6 +133,12 @@ export function fichesSimilaires(nom, prenom, iso, individus, limite = 5) {
     const dInv = distanceTexte(n, rp) + distanceTexte(p, rn);
     const proche = Math.min(dN + dP, dInv);
     const memeDdn = Boolean(iso) && r.ddn === iso;
+    if (!r.ddn) {
+      // Fiche existante sans date de naissance (souvent venue de l'app) : aucune règle de date ne peut la reconnaître
+      if (proche === 0) out.push({ row: r, score: 5, raison: 'même nom et prénom, fiche existante sans date de naissance' });
+      else if (dN <= 1 && dP <= 1) out.push({ row: r, score: 9, raison: 'nom et prénom très proches, fiche existante sans date de naissance' });
+      continue;
+    }
     if (memeDdn) {
       if (proche === 0) out.push({ row: r, score: 0, raison: n === rn && p === rp ? 'même nom, prénom et date de naissance' : 'nom et prénom inversés, même date de naissance' });
       else if (proche <= 3 || (inclus(n, rn) && dP <= 2) || (inclus(p, rp) && dN <= 2)) out.push({ row: r, score: 1 + proche, raison: 'même date de naissance, nom ou prénom très proche' });
