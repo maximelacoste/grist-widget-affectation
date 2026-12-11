@@ -4184,7 +4184,7 @@ function fabriqueLigneVoeux(ctx) {
       const aNiveau = Boolean(e.cur.niveau1);
       bloquer(orient, !aNiveau, ro, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
       bloquer(v1, !aNiveau, roSuite, "Choisissez d'abord maintien ou passage, puis le niveau n+1");
-      bloquer(rem, ctx.ajout ? !(e.cur.voeu1 > 0) : !(e.cur.orient || e.cur.remarques), ro, ctx.ajout ? "Choisissez d'abord le vœu" : "Choisissez d'abord l'orientation");
+      bloquer(rem, false, ro); // les remarques restent modifiables et consultables même sans orientation ni vœu
     };
     const mouvement = groupeRadios(`${pre}-mvt`, `Maintien ou passage de ${nom}`, MOUVEMENTS, e.cur.mouvement, (v) => {
       e.cur.mouvement = v;
