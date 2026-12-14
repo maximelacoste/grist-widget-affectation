@@ -384,6 +384,24 @@ export function etabsProches(centre, etabs, rayonKm) {
     .sort((a, b) => a.km - b.km || String(a.label).localeCompare(String(b.label), 'fr'));
 }
 
+/**
+ * Repères de la carte « domicile, scolarité en cours, collège de secteur » (le domicile est posé à part par la carte).
+ * `scolarite` et `college` : `{ label, lat, lon }` ou null (position inconnue : pas de repère). Même position (même établissement) :
+ * un seul repère « S+C ». Identifiants : 'scolarite', 'college', 'les-deux'.
+ */
+export function reperesSecteur(scolarite, college) {
+  const ok = (e) => e && Number.isFinite(e.lat) && Number.isFinite(e.lon);
+  const s = ok(scolarite) ? scolarite : null;
+  const c = ok(college) ? college : null;
+  if (s && c && Math.abs(s.lat - c.lat) < 1e-6 && Math.abs(s.lon - c.lon) < 1e-6) {
+    return [{ id: 'les-deux', label: c.label, lat: c.lat, lon: c.lon, rang: 'S+C', classe: 'carte-repere--college', titre: `Scolarité en cours et collège de secteur : ${c.label}` }];
+  }
+  const res = [];
+  if (s) res.push({ id: 'scolarite', label: s.label, lat: s.lat, lon: s.lon, rang: 'S', classe: '', titre: `Scolarité en cours : ${s.label}` });
+  if (c) res.push({ id: 'college', label: c.label, lat: c.lat, lon: c.lon, rang: 'C', classe: 'carte-repere--college', titre: `Collège de secteur : ${c.label}` });
+  return res;
+}
+
 /** Itinéraire de la Géoplateforme (OSRM sur la BD TOPO) : distance en km et durée en minutes. `profile` : 'car' ou 'pedestrian'. */
 export function itineraireUrl(depart, arrivee, profile = 'car') {
   const q = new URLSearchParams({ resource: 'bdtopo-osrm', start: `${depart.lon},${depart.lat}`, end: `${arrivee.lon},${arrivee.lat}`, profile, optimization: 'fastest', getSteps: 'false', distanceUnit: 'kilometer', timeUnit: 'minute', geometryFormat: 'geojson' });

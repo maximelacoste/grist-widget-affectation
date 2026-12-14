@@ -1,4 +1,4 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261211b';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261211b';
 import { attachSuggest } from './suggest.js?v=20261203f';
 import { creerCarte } from './carte.js?v=20261203f';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
@@ -984,6 +984,93 @@ function boutonCarte(adresse, cpVille, niveau) {
   });
 }
 
+// ---- Collège de secteur : domicile, scolarité en cours et collège sur une carte ----
+
+const T_ETABS_ERS = 'Etablissements_ERS'; // cible de la référence `College_de_secteur` d'Individus : UAI, LIBELLE, COMMUNE
+
+/** Collège de secteur de la fiche (valeur de la référence `College_de_secteur`) : { label, uai, commune }, ou null (non renseigné ou table fermée). */
+async function collegeDeSecteur(ref) {
+  if (typeof ref !== 'number' || !ref) return null;
+  const t = await lireTable(T_ETABS_ERS).catch(() => null);
+  const i = t ? t.id.indexOf(ref) : -1;
+  if (i < 0) return null;
+  const lire = (c) => (t[c] ? cellText(t[c][i]) : '');
+  const label = String(lire('LIBELLE') || '').trim();
+  const uai = String(lire('UAI') || lire('Uai') || '').trim();
+  return label || uai ? { label: label || uai, uai, commune: String(lire('COMMUNE') || '').trim() } : null;
+}
+
+/** Position d'un établissement dans `Annuaire_EN`, par son UAI : { lat, lon } ou null. */
+async function positionParUai(uai) {
+  const u = cleUai(uai);
+  if (!u) return null;
+  const ann = await lireTable(T_ANNUAIRE).catch(() => null);
+  if (!ann || !ann.identifiant_de_l_etablissement || !ann.latitude || !ann.longitude) return null;
+  const i = ann.identifiant_de_l_etablissement.findIndex((v) => cleUai(v) === u);
+  if (i < 0) return null;
+  const lat = parseCoord(ann.latitude[i]);
+  const lon = parseCoord(ann.longitude[i]);
+  return lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+/** Bouton carte à côté du collège de secteur : le domicile, la scolarité en cours et le collège, rien d'autre. */
+function boutonCarteSecteur(adresse, cpVille, scolarite, college) {
+  if (!CARTE_ADRESSE || !college) return null;
+  return h('button', {
+    class: 'fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-road-map-line fr-ml-1w',
+    type: 'button',
+    title: "Voir sur une carte le domicile, la scolarité en cours et le collège de secteur : l'adresse est envoyée au service de géocodage de l'IGN, les fonds de carte viennent de la Géoplateforme",
+    onclick: () => ouvrirCarteSecteur(adresse, cpVille, scolarite, college),
+  });
+}
+
+async function ouvrirCarteSecteur(adresse, cpVille, scolarite, college) {
+  const corps = h('div', { class: 'carte-corps' }, h('p', { role: 'status' }, 'Recherche des positions…'));
+  const dlg = ouvrirModale({ titre: 'Domicile, scolarité en cours et collège de secteur', icone: 'fr-icon-road-map-line', corps, actions: [{ id: 'carte-fermer', libelle: 'Fermer' }], focus: 'carte-fermer', classe: 'modale-carte' });
+  try {
+    const [domicile, posScol, posCol] = await Promise.all([
+      adresse && String(adresse).trim() ? geocoderAdresse(adresse, cpVille).catch(() => null) : null,
+      scolarite ? positionsEtablissements().then((p) => p.parId.get(scolarite.id) || null).catch(() => null) : null,
+      positionParUai(college.uai),
+    ]);
+    const reperes = reperesSecteur(posScol ? { ...posScol, label: scolarite.label } : null, posCol ? { ...posCol, label: college.label } : null);
+    const labelCollege = `${college.label}${college.commune ? ` (${college.commune})` : ''}`;
+    const km = (p) => (domicile && p ? `${kmFr(distanceKm(domicile, p))} du domicile à vol d'oiseau` : '');
+    const carte = creerCarte({ etiquette: 'Carte du domicile, de la scolarité en cours et du collège de secteur', onChoix: (id) => choisir(id) });
+    const liste = h('ul', { class: 'carte-liste fr-mb-0' });
+    const idDe = (cle) => (reperes.length === 1 && reperes[0].id === 'les-deux' ? 'les-deux' : cle);
+    const choisir = (id) => {
+      carte.surligner(id);
+      liste.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === id)));
+    };
+    const ligne = (rang, titre, nom, pos, cle) => {
+      const detail = pos ? km(pos) : 'position introuvable : non repéré sur la carte';
+      return h(
+        'li',
+        {},
+        h('span', { class: 'fr-text--sm' }, `${rang} · ${titre} : `),
+        pos ? h('button', { type: 'button', class: 'fr-link fr-text--sm', 'data-id': idDe(cle), 'aria-current': 'false', onclick: () => choisir(idDe(cle)) }, nom) : h('span', { class: 'fr-text--sm' }, nom),
+        h('span', { class: 'fr-hint-text carte-detail' }, detail),
+      );
+    };
+    liste.append(
+      h('li', {}, h('span', { class: 'fr-text--sm' }, `⌂ · Domicile : ${domicile ? 'adresse du responsable' : adresse ? 'adresse non localisée' : 'adresse non renseignée'}`)),
+      scolarite ? ligne('S', 'Scolarité en cours', scolarite.label || 'établissement', posScol, 'scolarite') : h('li', {}, h('span', { class: 'fr-text--sm' }, 'S · Scolarité en cours : aucune')),
+      ligne('C', 'Collège de secteur', labelCollege, posCol, 'college'),
+    );
+    corps.replaceChildren(
+      domicile && !domicile.precis ? h('p', { class: 'fr-alert fr-alert--warning fr-alert--sm fr-mb-1w', role: 'status' }, 'Adresse non localisée précisément : la position est celle de la commune.') : h('span'),
+      domicile || reperes.length
+        ? h('div', { class: 'carte-mise-en-page' }, carte.el, liste)
+        : h('p', { class: 'fr-alert fr-alert--info fr-alert--sm', role: 'status' }, "Rien à placer sur la carte : ni l'adresse, ni les établissements n'ont de position connue."),
+      h('p', { class: 'fr-hint-text fr-mt-1w fr-mb-0' }, "⌂ : adresse du responsable. S : établissement de la scolarité en cours (S+C quand c'est aussi le collège de secteur). C : collège de secteur. Positions des établissements : table Annuaire_EN. Fond de carte : Géoplateforme (IGN)."),
+    );
+    if (domicile || reperes.length) carte.definirPoints(domicile, reperes);
+  } catch (e) {
+    corps.replaceChildren(h('p', { class: 'fr-error-text', role: 'alert' }, `Carte indisponible : ${e.message}.`));
+  }
+}
+
 // ---- Établissements ULIS autour d'une adresse ----
 
 const T_ANNUAIRE = 'Annuaire_EN'; // annuaire de l'éducation nationale : identifiant_de_l_etablissement, latitude, longitude
@@ -1660,6 +1747,8 @@ async function openDossier(row, origine = 2) {
       fin: get('Fin_droits_ULIS'),
       premiere: get('Premiere_notif_ULIS'),
       notif: get('Notification_ULIS') === true,
+      aCollege: Boolean(t.College_de_secteur),
+      college: get('College_de_secteur'),
       manuel: Object.fromEntries([...state.champsManuels.map((f) => f.colId), ...Object.values(state.p2)].map((c) => [c, get(c)])),
       deux: state.p2.deux ? get(state.p2.deux) === true : false,
     };
@@ -1678,6 +1767,8 @@ async function openDossier(row, origine = 2) {
   const exclu = !enCours ? elevesExclus(scol, todayIso)[0] : null;
   const etabErs = enCours && enCours.affectation ? enCours.affectation : exclu && exclu.derniere ? exclu.derniere.affectation : 0;
   const ersRef = await ersDeEtab(etabErs);
+  const college = ind.aCollege ? await collegeDeSecteur(ind.college).catch(() => null) : null;
+  const scolEnCours = enCours && enCours.affectation ? { id: enCours.affectation, label: state.etabLabel.get(enCours.affectation) || '' } : null;
   const ctx = { row, origine, lignes: [], ui: {} };
   const ch = champsDossier(row, ind);
   ctx.ui.modifier = h(
@@ -1741,6 +1832,7 @@ async function openDossier(row, origine = 2) {
         .filter(Boolean)
         .map((c) => ligneModifiable(c.label, lienContact(c.label, c.valeur), [c], ctx)),
       ...(ch.deux ? [[...ligneModifiable('Parents séparés (deux adresses)', ind.deux ? 'Oui' : 'Non', [ch.deux], ctx), !ind.deux]] : []),
+      ...(ind.aCollege ? [ligneModifiable('Collège de secteur', college ? `${college.label}${college.commune ? ` (${college.commune})` : ''}` : '', null, ctx, boutonCarteSecteur(ind.adresse, ind.cpVille, scolEnCours, college))] : []),
     ]),
     construireSecond(),
     ...(ersRef.length

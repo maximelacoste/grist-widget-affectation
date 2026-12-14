@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, cle, fichesSimilaires, datePermutee, identitesAProposer, dateUnElement, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from '../src/lib.js';
+import { norm, cle, fichesSimilaires, datePermutee, identitesAProposer, dateUnElement, distanceTexte, secToIso, isoToSec, formatDateFr, searchIndividus, ligneEnCours, ligneActuelle, debutAnneeScolaire, elevesExclus, filterOptions, cellText, isInvalidCell, suggestNoms, banUrl, parseBan, banUrlPoint, parseBanPoint, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, pixelMonde, lonLatDepuisPixel, parseBanLieux, vueSurPoints, tuileUrl, niveauxPour, typeEtab, libelleEtab, toIndividus, rechercheLibre, libelleEleve, elevesDuDispositif, trierEleves, effectifsParEtab, statutsEleves, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from '../src/lib.js';
 
 // Valeurs de référence produites par la formule Python de la colonne `Cle` d'Individus.
 const REFERENCE_PYTHON = [
@@ -584,4 +584,16 @@ test('fichesSimilaires : fiche existante sans date de naissance', () => {
   assert.deepEqual(fichesSimilaires('Martin', 'Léa', '', ind).map((x) => x.row.id), [1, 2]);
   // prénom différent ou autre personne : pas d'alerte
   assert.deepEqual(fichesSimilaires('Durand', 'Léa', '2014-05-12', ind), []);
+});
+
+test('reperesSecteur : scolarité et collège distincts, confondus, ou position inconnue', () => {
+  const s = { label: 'Collège A', lat: 43.6, lon: 1.44 };
+  const c = { label: 'Collège B', lat: 43.7, lon: 1.5 };
+  assert.deepEqual(reperesSecteur(s, c).map((r) => [r.id, r.rang]), [['scolarite', 'S'], ['college', 'C']]);
+  const un = reperesSecteur(s, { ...s, label: 'Collège A' });
+  assert.equal(un.length, 1);
+  assert.deepEqual([un[0].id, un[0].rang], ['les-deux', 'S+C']);
+  assert.deepEqual(reperesSecteur(null, c).map((r) => r.id), ['college']);
+  assert.deepEqual(reperesSecteur(s, { label: 'X', lat: null, lon: null }).map((r) => r.id), ['scolarite']);
+  assert.deepEqual(reperesSecteur(null, null), []);
 });
