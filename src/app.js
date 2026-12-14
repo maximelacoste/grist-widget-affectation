@@ -1,6 +1,6 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261214b';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261214c';
 import { attachSuggest } from './suggest.js?v=20261203f';
-import { creerCarte } from './carte.js?v=20261214b';
+import { creerCarte } from './carte.js?v=20261214c';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
 import { activerCalendriers } from './calendrier.js?v=20261203f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
@@ -5429,7 +5429,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261214b';
+const VERSION_APP = '20261214c';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 
@@ -5494,6 +5494,9 @@ function accueilNavigation() {
   });
 }
 
+/** Pages que l'adresse du widget peut ouvrir directement : `…/?page=carte`. */
+const PAGES_URL = { carte: () => openSecteur(retourAccueil(), { carte: true }) };
+
 async function init() {
   initAccessibilite();
   grist.ready({ requiredAccess: 'full' });
@@ -5537,6 +5540,9 @@ async function init() {
     if (pied) pied.textContent += ` · Lecture (s) : ${[...durees].map(([t, d]) => `${t} ${d.toFixed(1)}`).join(', ')} ; total ${((Date.now() - t0) / 1000).toFixed(1)}`;
     if (!state.ers) { document.body.dataset.actus = '1'; afficherFilActus(); }
     if (state.ers) { /* déjà traité */ } else if (state.role === 'pial') $('#btn-voeux').closest('.accueil-bloc').hidden = true; // pas d'accès aux vœux
+    // Page d'ouverture demandée par l'adresse du widget (`?page=carte`) : permet une page Grist dédiée, avec sa propre adresse. Jamais pour un ERS : il reste dans son espace.
+    const pageDemandee = new URLSearchParams(window.location.search).get('page');
+    if (!state.ers && PAGES_URL[pageDemandee]) await PAGES_URL[pageDemandee]();
   } catch (err) {
     notify('error', `Initialisation impossible : ${err.message}`);
   } finally {

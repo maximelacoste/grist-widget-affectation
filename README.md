@@ -32,6 +32,7 @@ La `Date_effet` est saisie volontairement, sans valeur par défaut.
 1. Publier le dépôt (par exemple sur GitHub Pages).
 2. Dans le document, sur une page « Affectation » : ajouter un widget, type **Personnalisé**, saisir l'URL de `index.html`.
 3. Niveau d'accès : **accès complet au document** (le widget lit et écrit dans plusieurs tables). Les règles d'accès (ACL) de Grist continuent de s'appliquer à l'utilisateur connecté.
+4. Pages dédiées (facultatif) : ajouter l'URL `…/index.html?page=carte` pour une page Grist qui s'ouvre directement sur la carte des dispositifs. Cette page Grist a sa propre adresse, partageable. Un ERS reste toujours dans son espace, quel que soit le paramètre.
 
 ## Développement
 
