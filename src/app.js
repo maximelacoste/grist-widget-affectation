@@ -1,6 +1,6 @@
 import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation } from './lib.js?v=20261214a';
 import { attachSuggest } from './suggest.js?v=20261203f';
-import { creerCarte } from './carte.js?v=20261203f';
+import { creerCarte } from './carte.js?v=20261214a';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
 import { activerCalendriers } from './calendrier.js?v=20261203f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
