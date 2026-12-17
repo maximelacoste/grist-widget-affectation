@@ -1,6 +1,6 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261214c';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261217a';
 import { attachSuggest } from './suggest.js?v=20261203f';
-import { creerCarte } from './carte.js?v=20261214c';
+import { creerCarte } from './carte.js?v=20261217a';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
 import { activerCalendriers } from './calendrier.js?v=20261203f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
@@ -3770,7 +3770,7 @@ async function openSecteur(retour = retourAccueil(), { garder = false, voeux = f
       'div',
       { class: 'fr-stepper' },
       h('h1', { class: 'fr-stepper__title', id: 'h-secteur', tabindex: '-1' }, voeux ? `Vœux ULIS n+1 (rentrée ${anneeCible()})` : carte ? 'Carte des dispositifs' : 'Tous les dispositifs'),
-      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : carte ? "Mêmes filtres que « Tous les dispositifs », sur une carte. Un clic sur un repère affiche l'établissement et le lien vers son dispositif." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
+      h('p', { class: 'fr-stepper__details' }, voeux ? "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. La colonne « Vœux » indique combien d'élèves présents n'ont pas encore de vœu pour la rentrée. Un clic sur un établissement ouvre les vœux de ses élèves." : carte ? "Mêmes filtres que « Tous les dispositifs », sur une carte. Un clic sur un repère affiche l'établissement et le lien vers son dispositif. Saisissez une adresse ou une commune pour voir les établissements les plus proches." : "Établissements avec ULIS : recherchez par nom, commune ou UAI, ou filtrez par secteur CDOEA, commune, type, ERS et occupation. Un clic sur un établissement ouvre son dispositif."),
     ),
     h(
       'nav',
@@ -3897,8 +3897,33 @@ function rendreSecteur() {
         ),
       )
     : h('span');
+  // Adresse choisie : les établissements affichés les plus proches, avec leur distance à vol d'oiseau (mêmes filtres que la carte)
+  const voisins = sc.carte && sc.lieu
+    ? surCarte.map(({ e }) => ({ e, km: distanceKm(sc.lieu, e) })).sort((x, y) => x.km - y.km || x.e.label.localeCompare(y.e.label, 'fr')).slice(0, 8)
+    : [];
+  const blocVoisins = voisins.length
+    ? h(
+        'div',
+        { class: 'fr-mb-2w', id: 'carte-voisins' },
+        h('h2', { class: 'fr-h6 fr-mb-1w' }, `Les plus proches de « ${sc.lieu.label} »`),
+        h(
+          'ol',
+          { class: 'carte-liste fr-mb-1w' },
+          voisins.map(({ e, km }) =>
+            h(
+              'li',
+              {},
+              h('button', { type: 'button', class: 'fr-link fr-text--sm', title: 'Repérer cet établissement sur la carte', onclick: () => { sc.choisi = e.id; sc.carteObj.surligner(e.id); remplirPanneau(); } }, e.label),
+              h('span', { class: 'fr-hint-text carte-detail' }, [e.type, e.commune, `${kmFr(km)} à vol d'oiseau${sc.lieu.commune ? " du centre de la commune" : ''}`].filter(Boolean).join(' · ')),
+              badgeOccupation(e.presents, e.places),
+            ),
+          ),
+        ),
+        h('p', { class: 'fr-hint-text fr-mb-0' }, "Distances à vol d'oiseau, hors temps de trajet ; la liste suit les filtres ci-dessus. Pour les temps de trajet depuis le domicile d'un élève, utilisez le bouton carte de son dossier."),
+      )
+    : h('span');
   const champLieu = sc.carte
-    ? h('input', { class: 'fr-input', id: 'f-lieu', type: 'text', autocomplete: 'off', value: sc.lieu ? sc.lieu.label : '', title: "Saisissez une adresse ou une commune : la carte se centre dessus. Le texte tapé est envoyé à la Base Adresse Nationale (IGN)." })
+    ? h('input', { class: 'fr-input', id: 'f-lieu', type: 'text', autocomplete: 'off', value: sc.lieu ? sc.lieu.label : '', title: "Saisissez une adresse ou une commune : la carte se centre dessus et les établissements les plus proches s'affichent sous la carte. Le texte tapé est envoyé à la Base Adresse Nationale (IGN)." })
     : null;
   $('#secteur').replaceChildren(
     h(
@@ -3925,6 +3950,7 @@ function rendreSecteur() {
     etabs.some((e) => e.secteurNum === null) ? h('p', { class: 'fr-hint-text', id: 'secteur-inconnu' }, `${etabs.filter((e) => e.secteurNum === null).length} établissement(s) sans numéro de secteur reconnu : ils n'apparaissent pas quand un secteur est choisi.`) : h('span'),
     h('p', { role: 'status' }, `${liste.length} établissement${liste.length > 1 ? 's' : ''} · ${totalPresents} élève${totalPresents > 1 ? 's' : ''} présent${totalPresents > 1 ? 's' : ''}${totalPlaces ? ` sur ${totalPlaces} places (${totalPlaces - totalPresents >= 0 ? `${totalPlaces - totalPresents} libre${totalPlaces - totalPresents > 1 ? 's' : ''}` : `dépassement de ${totalPresents - totalPlaces}`})` : ''}`),
     blocCarte,
+    blocVoisins,
     liste.length === 0
       ? h('div', { class: 'fr-alert fr-alert--info fr-alert--sm' }, h('p', {}, 'Aucun établissement ne correspond à ces filtres.'))
       : sc.carte
@@ -5429,7 +5455,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261214c';
+const VERSION_APP = '20261217a';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

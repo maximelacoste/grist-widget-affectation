@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- 2026-12-17 (a) : Carte des dispositifs : une fois une adresse ou une commune choisie dans « Adresse ou commune » (Base Adresse Nationale), une liste « Les plus proches » apparaît sous la carte (8 établissements au plus, distance à vol d'oiseau, pastille d'occupation, mêmes filtres que la carte) ; un clic repère l'établissement sur la carte. Version 20261217a.
 - 2026-12-14 (c) : le widget accepte `?page=carte` dans son adresse : la page Grist qui l'utilise s'ouvre directement sur la carte des dispositifs (page Grist dédiée, avec sa propre adresse partageable). Sans effet pour un ERS, qui reste dans son espace. Autres pages possibles plus tard (table `PAGES_URL` dans `src/app.js`). Version 20261214c.
 - 2026-12-14 (b) : correctif : la carte du collège de secteur affichait « reperesSecteur is not defined » (import manquant dans `src/app.js`). Version 20261214b.
 - 2026-12-14 (a) : Dossier élève, bloc « Coordonnées » : nouvelle ligne **Collège de secteur** (colonne `College_de_secteur` d'Individus, référence vers `Etablissements_ERS`), avec un bouton carte qui ouvre une fenêtre montrant seulement le domicile (⌂), l'établissement de la scolarité en cours (S) et le collège de secteur (C) avec leur distance à vol d'oiseau ; S+C quand c'est le même établissement. Positions des établissements lues dans `Annuaire_EN` par l'UAI ; aucun repère si la position est introuvable (dit dans la liste). Ligne absente si la colonne n'existe pas dans le document. Fonction `reperesSecteur` (`src/lib.js`), testée. Version 20261214a.
