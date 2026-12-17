@@ -1,6 +1,6 @@
-import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261217a';
+import { fichesSimilaires, identitesAProposer, statutsEleves, banUrl, banUrlPoint, parseBanPoint, parseBanLieux, typePourNiveau, itineraireUrl, parseItineraire, dureeTexte, parseCoord, distanceKm, etabsProches, cellText, cle, filterOptions, formatDateFr, isInvalidCell, isFormulaError, elevesExclus, isoToSec, ligneActuelle, niveauxPour, typeEtab, libelleEtab, norm, normSearch, parseBan, searchIndividus, rechercheLibre, libelleEleve, secToIso, tableToRows, toIndividus, elevesDuDispositif, trierEleves, effectifsParEtab, alerteFinDroits, libelleAlerteFin, infosManquantes, occupation, reperesSecteur } from './lib.js?v=20261217b';
 import { attachSuggest } from './suggest.js?v=20261203f';
-import { creerCarte } from './carte.js?v=20261217a';
+import { creerCarte } from './carte.js?v=20261217b';
 import { initAccessibilite } from './accessibilite.js?v=20261203f';
 import { activerCalendriers } from './calendrier.js?v=20261203f';
 document.documentElement.dataset.pret = '1'; // modules chargés : sinon index.html affiche un message d'aide
@@ -4008,8 +4008,7 @@ function rendreSecteur() {
       },
       onPick: (lieu) => {
         sc.lieu = lieu;
-        rendreSecteur(); // repère ◎ à l'adresse, cadrage inchangé
-        sc.carteObj.centrerSur(lieu, lieu.commune ? 12 : 14);
+        rendreSecteur(); // repère ◎ à l'adresse ; la carte se cadre sur l'adresse et les établissements les plus proches
       },
     });
     champLieu.addEventListener('input', () => {
@@ -4022,12 +4021,15 @@ function rendreSecteur() {
   }
   if (sc.carte && liste.length) {
     const ids = surCarte.map(({ e }) => e.id).sort((a, b) => a - b).join(',');
-    const garderVue = sc.idsCarte === ids; // tri ou saisie qui ne change pas l'ensemble : la carte garde son cadrage
-    sc.idsCarte = ids;
+    // Cadrage : tri ou saisie qui ne change ni l'ensemble affiché ni l'adresse : la carte garde sa vue.
+    // Avec une adresse, la vue se cale sur l'adresse et ses établissements les plus proches (pas sur tout le département).
+    const cleVue = `${ids}|${sc.lieu ? `${sc.lieu.lat},${sc.lieu.lon}` : ''}`;
+    const garderVue = sc.idsCarte === cleVue;
+    sc.idsCarte = cleVue;
     sc.carteObj.definirPoints(
       null,
       reperesEtabs(surCarte.map(({ e }) => e)),
-      { garderVue, depart: sc.lieu ? { lat: sc.lieu.lat, lon: sc.lieu.lon, titre: `Adresse recherchée : ${sc.lieu.label}` } : null },
+      { garderVue, depart: sc.lieu ? { lat: sc.lieu.lat, lon: sc.lieu.lon, titre: `Adresse recherchée : ${sc.lieu.label}` } : null, cadrer: sc.lieu ? [sc.lieu, ...voisins.map(({ e }) => e)] : null },
     );
     remplirPanneau();
   }
@@ -5455,7 +5457,7 @@ function lectureSeule() {
  * Gros bandeau d'avertissement sur une copie de test, pour ne pas y saisir de données réelles : le nom du document contient
  * « test », ou l'adresse du widget porte `?test=1`. Le nom du document vient de Grist ; rien n'est lu ni écrit.
  */
-const VERSION_APP = '20261217a';
+const VERSION_APP = '20261217b';
 // getDocName renvoie l'identifiant du document (pas son titre) : on reconnaît donc les copies de test par leur identifiant
 const DOCS_TEST = ['1MPYgKupd8VcTMBQr2DtdJ'];
 

@@ -1,6 +1,6 @@
 // Mini-carte du dossier : fond « Plan IGN » de la Géoplateforme, domicile et établissements en repères.
 // Sans bibliothèque ni CDN : tuiles <img>, repères <button>, déplacement à la souris ou au doigt, boutons + et -.
-import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261217a';
+import { pixelMonde, lonLatDepuisPixel, tuileUrl, vueSurPoints, TUILE } from './lib.js?v=20261217b';
 
 const Z_MIN = 5;
 const Z_MAX = 17;
@@ -22,7 +22,7 @@ function el(tag, props = {}, ...kids) {
  * dans l'ordre voulu (le repère porte le rang dans cette liste, ou `rang` s'il est donné ; `classe` : classe CSS en plus, `titre` : infobulle).
  * `domicile` peut être null (carte sans adresse). `onChoix(id)` est appelé au clic sur un repère,
  * `onDeplace()` quand l'utilisateur a déplacé la carte (souris, doigt ou flèches du clavier).
- * Options de `definirPoints` : `depart` (autre point de départ de la recherche, repéré par ◎) et `garderVue` (ne pas recadrer).
+ * Options de `definirPoints` : `depart` (autre point de départ de la recherche, repéré par ◎), `garderVue` (ne pas recadrer) et `cadrer` (liste de points `{ lat, lon }` sur lesquels cadrer la vue, au lieu de tous).
  */
 export function creerCarte({ hauteur = 360, onChoix, onDeplace, onFond, etiquette = 'Carte du domicile et des établissements ULIS proches ; la liste ci-contre donne les mêmes informations' } = {}) {
   const scene = el('div', { class: 'carte-scene' });
@@ -44,6 +44,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, onFond, etiquett
   let domicile = null;
   let depart = null;
   let etabs = [];
+  let cadre = null; // points sur lesquels cadrer la vue (à défaut : tous les points)
   let choisi = null;
   let enAttente = false; // points reçus avant que la carte ait une taille (fenêtre pas encore affichée)
 
@@ -89,7 +90,7 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, onFond, etiquett
       return;
     }
     enAttente = false;
-    const v = vueSurPoints([domicile, depart, ...etabs].filter(Boolean), w, h, 40, Z_MIN, 15);
+    const v = vueSurPoints((cadre && cadre.length ? cadre : [domicile, depart, ...etabs]).filter(Boolean), w, h, 40, Z_MIN, 15);
     if (v) ({ z, cx, cy } = v);
     rendre();
   }
@@ -195,9 +196,10 @@ export function creerCarte({ hauteur = 360, onChoix, onDeplace, onFond, etiquett
 
   return {
     el: racine,
-    definirPoints(dom, liste, { depart: dep = null, garderVue = false } = {}) {
+    definirPoints(dom, liste, { depart: dep = null, garderVue = false, cadrer = null } = {}) {
       domicile = dom;
       depart = dep;
+      cadre = cadrer;
       etabs = liste;
       choisi = null;
       if (garderVue && taille().w) rendre();

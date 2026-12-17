@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Non publié]
+- 2026-12-17 (b) : Carte des dispositifs : avec une adresse choisie, un changement de filtre (type, secteur, etc.) ne recadre plus la carte sur tout le département : la vue reste calée sur l'adresse et ses 8 établissements les plus proches parmi ceux qui restent affichés. `definirPoints` de `src/carte.js` accepte `cadrer` (points sur lesquels cadrer). Version 20261217b.
 - 2026-12-17 (a) : Carte des dispositifs : une fois une adresse ou une commune choisie dans « Adresse ou commune » (Base Adresse Nationale), une liste « Les plus proches » apparaît sous la carte (8 établissements au plus, distance à vol d'oiseau, pastille d'occupation, mêmes filtres que la carte) ; un clic repère l'établissement sur la carte. Version 20261217a.
 - 2026-12-14 (c) : le widget accepte `?page=carte` dans son adresse : la page Grist qui l'utilise s'ouvre directement sur la carte des dispositifs (page Grist dédiée, avec sa propre adresse partageable). Sans effet pour un ERS, qui reste dans son espace. Autres pages possibles plus tard (table `PAGES_URL` dans `src/app.js`). Version 20261214c.
 - 2026-12-14 (b) : correctif : la carte du collège de secteur affichait « reperesSecteur is not defined » (import manquant dans `src/app.js`). Version 20261214b.
